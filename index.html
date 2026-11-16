@@ -700,7 +700,7 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 .banner-alerta.anuncio-deserto .banner-ico    { color: #C9971E; }
 .banner-alerta.anuncio-tempestade .banner-ico { color: #9A6636; }
 .banner-alerta.anuncio-tormenta .banner-ico   { color: #2E7CB6; }
-.banner-alerta.carta-aviso { border-left-color: #6C5CE7; } /* aviso da carta */
+.banner-alerta.carta-aviso { background: #EFEBFB; border-color: #DCD3F4; border-left-color: #6C5CE7; } /* carta: roxo claro */
 .banner-alerta.carta-aviso .banner-ico { color: #6C5CE7; }
 .banner-alerta.casamento { border-left-color: #E8B004; background: #FFFBF0; }
 .banner-alerta.casamento .banner-ico { color: #E8B004; }
@@ -1035,6 +1035,21 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 .btn-admin-excluidos:hover { background: #F8DED9; }
 .btn-admin-equipe { color: #4B4E8A; background: #EEEFFB; border-color: #D3D5F0; }
 .btn-admin-equipe:hover { background: #E2E4F6; }
+.btn-admin-frases { color: #2B8A6F; background: #E8F6F0; border-color: #C5E8DB; }
+.btn-admin-frases:hover { background: #DBF0E7; }
+/* Painel de frases da equipe (admin) */
+.frase-add-abas { display: flex; gap: 8px; margin: 6px 0 14px; }
+.frase-add-linha { display: flex; gap: 8px; align-items: center; }
+.frase-add-input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid #CFE0E8; border-radius: 10px; color: #0B3446; background: #fff; }
+.frase-add-input:focus { outline: none; border-color: #0F8BB0; }
+.frase-add-botao { font: inherit; font-size: 13px; font-weight: 700; color: #fff; background: #0F8BB0; border: none; border-radius: 10px; padding: 10px 16px; cursor: pointer; flex-shrink: 0; }
+.frase-add-botao:disabled { opacity: 0.45; cursor: default; }
+.frase-add-sub { margin-top: 16px; }
+.lista-frases-custom { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; padding: 2px; }
+.frase-custom-item { display: flex; align-items: center; gap: 10px; justify-content: space-between; background: #F4F9FB; border: 1px solid #E2ECF2; border-radius: 10px; padding: 8px 10px 8px 12px; font-size: 13px; font-weight: 600; color: #0B3446; line-height: 1.35; }
+.frase-custom-remover { border: none; background: #EEF5F9; color: #9A3D33; width: 24px; height: 24px; border-radius: 7px; font-size: 15px; line-height: 1; cursor: pointer; flex-shrink: 0; }
+.frase-custom-remover:hover { background: #F8DED9; }
+.frase-add-abas .sino-aba { flex: 1; }
 /* Editor de equipe (admin) */
 .equipe-modal { max-width: 560px; }
 .equipe-lista { display: flex; flex-direction: column; gap: 9px; margin: 14px 0 6px; overflow: visible; }
@@ -1649,7 +1664,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-11-16.40-notif-icones";
+const APP_VERSION = "2026-11-16.41-frases-equipe";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -5272,6 +5287,9 @@ function AguaTracker() {
   const [equipeDraft, setEquipeDraft] = useState({}); // rascunho do editor de equipe
   const [equipeSetores, setEquipeSetores] = useState([]); // lista de setores {nome,cor} (opções criadas)
   const [equipeExcluirId, setEquipeExcluirId] = useState(null); // confirmação de exclusão de usuário pelo admin
+  const [frasesAberto, setFrasesAberto] = useState(false); // painel admin: banco de frases da equipe
+  const [novaFrase, setNovaFrase] = useState(""); // texto da frase sendo adicionada
+  const [novaFraseAba, setNovaFraseAba] = useState("provocar"); // "provocar" | "elogiar"
   const [tPoder, setTPoder] = useState("tormenta"); // ambiente de teste: poder selecionado
   const [tAlvo, setTAlvo] = useState(""); // ambiente de teste: alvo selecionado
   const [testeOculto, setTesteOculto] = useState(false); // barra de teste recolhida
@@ -6095,6 +6113,29 @@ function AguaTracker() {
       t = t.replace(/\{DIAS\}/g, String(dias));
     }
     return t;
+  };
+
+  /* Banco de frases da equipe: o admin (João Witor) adiciona frases que passam
+     a aparecer nas listas de TODOS os usuários, no mesmo sino, SEM notificar
+     ninguém. Guardadas em dados.frasesCustom = { provocar:[], elogiar:[] }. */
+  const frasesCustom = (dados.frasesCustom && typeof dados.frasesCustom === "object") ? dados.frasesCustom : {};
+  const extraProvocar = Array.isArray(frasesCustom.provocar) ? frasesCustom.provocar : [];
+  const extraElogiar = Array.isArray(frasesCustom.elogiar) ? frasesCustom.elogiar : [];
+  const FRASES_TODAS = FRASES.concat(extraProvocar);
+  const ELOGIOS_TODOS = ELOGIOS.concat(extraElogiar);
+  const adicionarFraseEquipe = (aba, texto) => {
+    const t = (texto || "").trim();
+    if (!t) return;
+    const chave = aba === "elogiar" ? "elogiar" : "provocar";
+    const atuais = Array.isArray(frasesCustom[chave]) ? frasesCustom[chave] : [];
+    const banco = chave === "elogiar" ? ELOGIOS : FRASES;
+    if (atuais.includes(t) || banco.includes(t)) return; /* já existe: ignora */
+    persistir({ ...dados, frasesCustom: { ...frasesCustom, [chave]: [...atuais, t] } });
+  };
+  const removerFraseEquipe = (aba, texto) => {
+    const chave = aba === "elogiar" ? "elogiar" : "provocar";
+    const atuais = Array.isArray(frasesCustom[chave]) ? frasesCustom[chave] : [];
+    persistir({ ...dados, frasesCustom: { ...frasesCustom, [chave]: atuais.filter((f) => f !== texto) } });
   };
 
   /* agrupadas por conquista, para o seletor mostrar de onde cada uma veio */
@@ -7967,7 +8008,7 @@ function AguaTracker() {
                 )}
                 <p className="sub">Escolha a mensagem:</p>
                 <div className="lista-frases">
-                  {FRASES.map((f) => {
+                  {FRASES_TODAS.map((f) => {
                     const txt = resolverSino(f, sinoPara);
                     const v = avaliarFrase(f, sinoPara, "provocar");
                     return (
@@ -8018,7 +8059,7 @@ function AguaTracker() {
               <React.Fragment>
                 <p className="sub">Mande um elogio — conta no limite de 2 sinos:</p>
                 <div className="lista-frases">
-                  {ELOGIOS.map((f) => {
+                  {ELOGIOS_TODOS.map((f) => {
                     const txt = resolverSino(f, sinoPara);
                     const v = avaliarFrase(f, sinoPara, "elogiar");
                     return (
@@ -8688,7 +8729,7 @@ function AguaTracker() {
               />
             )}
             <div className="lista-frases">
-              {FRASES.map((f) => (
+              {FRASES_TODAS.map((f) => (
                 <FraseMassa
                   key={f}
                   frase={f}
@@ -9280,6 +9321,13 @@ function AguaTracker() {
           >
             👥 Equipe
           </button>
+          <button
+            className="btn-admin-ausencias btn-admin-frases"
+            onClick={() => { setNovaFrase(""); setFrasesAberto(true); }}
+            title="Adicionar frases ao banco de provocações e elogios de todos"
+          >
+            💬 Frases da equipe
+          </button>
           {Array.isArray(dados.excluidos) && dados.excluidos.length > 0 && (
             <button
               className="btn-admin-ausencias btn-admin-excluidos"
@@ -9289,6 +9337,80 @@ function AguaTracker() {
               🗑️ Cards excluídos ({dados.excluidos.length})
             </button>
           )}
+        </div>
+      )}
+
+      {souAdmin && frasesAberto && (
+        <div className="modal-fundo" onClick={() => setFrasesAberto(false)}>
+          <div className="modal-sino" onClick={(e) => e.stopPropagation()}>
+            <h2 className="nome">💬 Frases da equipe</h2>
+            <p className="sub">
+              O que você adicionar aqui entra na lista de <strong>todos os usuários</strong>,
+              no mesmo sino — sem notificar ninguém. Use <code>{"{masc|fem}"}</code> pra adaptar
+              ao gênero do alvo e <code>{"{DIAS}"}</code> pros dias seguidos de meta.
+            </p>
+            <div className="frase-add-abas">
+              <button
+                className={`sino-aba ${novaFraseAba === "provocar" ? "ativa" : ""}`}
+                onClick={() => setNovaFraseAba("provocar")}
+              >
+                Provocação
+              </button>
+              <button
+                className={`sino-aba ${novaFraseAba === "elogiar" ? "ativa" : ""}`}
+                onClick={() => setNovaFraseAba("elogiar")}
+              >
+                Elogio
+              </button>
+            </div>
+            <div className="frase-add-linha">
+              <input
+                className="frase-add-input"
+                value={novaFrase}
+                maxLength={LIMITE_FRASE}
+                placeholder={novaFraseAba === "elogiar" ? "Novo elogio pra todos…" : "Nova provocação pra todos…"}
+                onChange={(e) => setNovaFrase(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && novaFrase.trim()) {
+                    adicionarFraseEquipe(novaFraseAba, novaFrase);
+                    setNovaFrase("");
+                  }
+                }}
+              />
+              <button
+                className="frase-add-botao"
+                disabled={!novaFrase.trim()}
+                onClick={() => { adicionarFraseEquipe(novaFraseAba, novaFrase); setNovaFrase(""); }}
+              >
+                Adicionar
+              </button>
+            </div>
+            <p className="sub frase-add-sub">
+              {novaFraseAba === "elogiar" ? "Elogios adicionados" : "Provocações adicionadas"} (
+              {(novaFraseAba === "elogiar" ? extraElogiar : extraProvocar).length})
+            </p>
+            <div className="lista-frases-custom">
+              {(novaFraseAba === "elogiar" ? extraElogiar : extraProvocar).length === 0 ? (
+                <p className="dica">Nenhuma frase sua ainda nesta aba.</p>
+              ) : (
+                (novaFraseAba === "elogiar" ? extraElogiar : extraProvocar).map((f) => (
+                  <div key={f} className="frase-custom-item">
+                    <span>{f}</span>
+                    <button
+                      className="frase-custom-remover"
+                      title="Remover do banco de todos"
+                      onClick={() => removerFraseEquipe(novaFraseAba, f)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <button className="desfazer fechar-modal" onClick={() => setFrasesAberto(false)}>
+              Fechar
+            </button>
+          </div>
         </div>
       )}
 
