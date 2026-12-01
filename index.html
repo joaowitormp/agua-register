@@ -1234,6 +1234,20 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   background: #FFFFFF; border: 1px solid #F0D49A;
   border-radius: 999px; padding: 3px 9px; white-space: nowrap;
 }
+/* Aviso de FÚRIA (efeito catastrófico do Nível Supremo) */
+.aviso-furia {
+  margin: 0 0 12px; padding: 11px 14px;
+  background: linear-gradient(180deg, #FDECEC, #F9D8D8);
+  border: 1px solid #E8A6A2; border-left: 4px solid #C8372E;
+  border-radius: 14px;
+}
+.aviso-furia-tit { margin: 0 0 3px; font-size: 13px; font-weight: 700; color: #8A241D; line-height: 1.35; }
+.aviso-furia-tit b { font-weight: 800; }
+.aviso-furia-sub { margin: 0; font-size: 12px; color: #9A3B33; line-height: 1.4; }
+.aviso-furia-sub b { color: #8A241D; font-weight: 800; }
+.teste-check { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #D7E6EE; line-height: 1.4; cursor: pointer; }
+.teste-check input { margin-top: 2px; flex: none; }
+.teste-check strong { color: #fff; }
 
 .historico {
   max-width: 1240px; margin: 28px auto 0; background: #FFFFFF;
@@ -1676,7 +1690,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-01.43-supremo-etapa1a";
+const APP_VERSION = "2026-12-01.44-supremo-etapa2";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -3234,19 +3248,20 @@ function PalcoTormenta({ membro, bebido = 0, fullscreen = false, onBeber, onDesf
 }
 
 /* Tela cheia da vítima: o cenário + o "?" (explica como sair) + o medidor de escape (125%). */
-function TempestadeCena({ membro, bebido, onBeber, onDesfazer, cartao, semCeu = false }) {
+function TempestadeCena({ membro, bebido, onBeber, onDesfazer, cartao, semCeu = false, carregado = false }) {
   const [ajuda, setAjuda] = useState(false);
   const meta = membro.goalMl || 0;
   const pctHoje = meta > 0 ? bebido / meta : 0;
+  const rotulo = carregado ? "140%" : "125%";
   return (
     <div className="tormenta-cena">
       <PalcoTormenta membro={membro} bebido={bebido} fullscreen onBeber={onBeber} onDesfazer={onDesfazer} cartao={cartao} semCeu={semCeu} />
-      <div className="tc-medidor">Beba 125% da meta para escapar · {Math.round(pctHoje * 100)}%</div>
+      <div className="tc-medidor">Beba {rotulo} da meta para escapar · {Math.round(pctHoje * 100)}%</div>
       {ajuda && (
         <div className="tc-pop">
-          <h4>⛈️ Poder Tempestade</h4>
-          <p>Um temporal tomou seu card: seu desempenho cai <b>12%</b> e você fica à deriva no mar revolto.</p>
-          <p className="saida">Para escapar: beba 125% da sua meta de hoje — aí a tempestade passa.</p>
+          <h4>⛈️ Poder Tempestade{carregado ? " (carregada)" : ""}</h4>
+          <p>Um temporal tomou seu card: seu desempenho cai <b>12%</b> e você fica à deriva no mar revolto.{carregado ? " Esta veio da fúria de um supremo — mais forte." : ""}</p>
+          <p className="saida">Para escapar: beba {rotulo} da sua meta de hoje — aí a tempestade passa.</p>
         </div>
       )}
       <div className="tc-ajuda" onClick={() => setAjuda((v) => !v)}>?</div>
@@ -4504,7 +4519,7 @@ function FraseMassa({ frase, destinos, aberto, onInfo, onEnviar, exclusiva }) {
   );
 }
 
-function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false }) {
+function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoFuria = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false }) {
   const [confirmando, setConfirmando] = useState(false);
   const [avisoFechado, setAvisoFechado] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
@@ -4684,6 +4699,13 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {dono && !flutuante && !noivo && avisoFuria && (
+        <div className="aviso-furia" role="status">
+          <p className="aviso-furia-tit">⚡ Você sofreu a <b>fúria</b> de {avisoFuria.por}!</p>
+          <p className="aviso-furia-sub">Efeito carregado: <b>{avisoFuria.lista}</b>. Para sair, {avisoFuria.como}.</p>
         </div>
       )}
 
@@ -5339,6 +5361,7 @@ function AguaTracker() {
   const [popupSupremo, setPopupSupremo] = useState(false); // popup de chegada ao Nível Supremo
   const [tPoder, setTPoder] = useState("tormenta"); // ambiente de teste: poder selecionado
   const [tAlvo, setTAlvo] = useState(""); // ambiente de teste: alvo selecionado
+  const [tSupremo, setTSupremo] = useState(false); // ambiente de teste: aplicar como poder CARREGADO (supremo)
   const [testeOculto, setTesteOculto] = useState(false); // barra de teste recolhida
   useEffect(() => { const id = setInterval(() => setTickExpr((t) => t + 1), 20000); return () => clearInterval(id); }, []);
   const [editando, setEditando] = useState(null); // membro em edição (só o próprio cartão)
@@ -6225,6 +6248,12 @@ function AguaTracker() {
   /* Efeitos ativos de um cartão (mapa por tipo), já considerando cura
      pendente e trava. Nenhum efeito atravessa a meia-noite: o que foi
      lançado ontem expira às 00:00 */
+  /* Eu (meus cards) estou no Nível Supremo? (>=150% da meta — inclui água de teste) */
+  const euSupremo = (meusMembros || []).some((m) => {
+    const cH = registrosHoje[m.id] || 0, exH = extrasHoje[m.id] || 0, exT = (testeMl && testeMl[m.id]) || 0;
+    return m.goalMl > 0 && (cH * m.bottleMl + exH + exT) / m.goalMl >= 1.5;
+  });
+
   const efeitosDe = (m) => {
     const todos = normalizarEfeitos(dados.efeitos && dados.efeitos[m.id]);
     const agora = Date.now();
@@ -6236,19 +6265,21 @@ function AguaTracker() {
       const ef = todos[tipo];
       if (!ef) return;
       if (chaveDe(new Date(ef.desde || 0)) !== dia) return;
+      const carregado = !!ef.supremo; /* efeito catastrófico (atacante estava supremo) */
       if (tipo === "tempestade") {
-        /* Só sai quando a vítima limpa a tela (ou na virada do dia) */
+        /* Soterramento: só sai quando a vítima limpa a tela/pedras (ou na virada) */
         if (!ef.limpo) ativos[tipo] = ef;
         return;
       }
       if (tipo === "tormenta") {
-        /* Tempestade: só passa quando a vítima bebe 125% da meta (ou na virada do dia) */
-        if (!ef.limpo && pctMeta < 1.25) ativos[tipo] = ef;
+        /* Tempestade: 125% normal; carregada = 140% (25% + 15%) */
+        const alvo = carregado ? 1.4 : 1.25;
+        if (!ef.limpo && pctMeta < alvo) ativos[tipo] = ef;
         return;
       }
-      /* cura única para todos os efeitos: só a meta batida liberta */
-      const curado = pctMeta >= 1;
-      if (curado) return; /* meta batida liberta, sem exceção */
+      /* cacto/deserto: meta (100%) normal; carregado = 115% (meta + 15%) */
+      const alvoCura = carregado ? 1.15 : 1;
+      if (pctMeta >= alvoCura) return;
       ativos[tipo] = ef;
     });
     return ativos;
@@ -6312,6 +6343,24 @@ function AguaTracker() {
       .filter((p) => seco >= horasExigidas(p.id, m) * 3600000)
       .map((p) => ({ icone: p.icone, nome: p.nome }));
     return { texto, poderes };
+  };
+
+  /* Aviso da FÚRIA: a vítima sofreu um efeito catastrófico (atacante supremo) */
+  const NOME_PODER = { cacto: "Cactificação", deserto: "Desertificação", tempestade: "Soterramento", tormenta: "Tempestade" };
+  const avisoFuriaDe = (m) => {
+    const efs = efeitosDe(m);
+    const carregados = Object.keys(efs).filter((t) => efs[t] && efs[t].supremo);
+    if (carregados.length === 0) return null;
+    const por = (efs[carregados[0]] && efs[carregados[0]].por) || "alguém";
+    const temTorm = carregados.includes("tormenta");
+    const temBebivel = carregados.some((t) => t === "cacto" || t === "deserto");
+    const temSot = carregados.includes("tempestade");
+    const partes = [];
+    if (temTorm) partes.push("beber 40% a mais da meta (25% da tempestade + 15%)");
+    else if (temBebivel) partes.push("beber 15% a mais da sua meta");
+    if (temSot) partes.push("remover todas as pedras e areia");
+    const lista = carregados.map((t) => NOME_PODER[t] || t).join(" + ");
+    return { por, lista, como: partes.join(" e ") };
   };
 
   /* ---- Validador de frases do sino ----
@@ -6464,7 +6513,7 @@ function AguaTracker() {
   /* Tela limpa: marca o efeito como resolvido para que os tornadinhos
      sumam também na visão dos colegas */
   /* Aplica um efeito de poder a um cartão qualquer (usado pelo rebote) */
-  const aplicarEfeito = (novo, membroId, poderId, autorNome, agora) => {
+  const aplicarEfeito = (novo, membroId, poderId, autorNome, agora, supremo = false) => {
     if (!novo.efeitos) novo.efeitos = {};
     const efs = normalizarEfeitos(novo.efeitos[membroId]);
     efs[poderId] = {
@@ -6473,6 +6522,7 @@ function AguaTracker() {
       por: autorNome,
       curas: [],
       travaAte: 0,
+      supremo: !!supremo,
     };
     novo.efeitos[membroId] = efs;
     const alvoM = novo.members.find((x) => x.id === membroId);
@@ -6488,7 +6538,7 @@ function AguaTracker() {
   const aplicarPoderTeste = (poderId, alvoId) => {
     if (!poderId || !alvoId || !dados) return;
     const novo = structuredClone(dados);
-    aplicarEfeito(novo, alvoId, poderId, "Modo teste", Date.now());
+    aplicarEfeito(novo, alvoId, poderId, "Modo teste", Date.now(), tSupremo);
     /* o soterramento/tempestade só "saem" via limpo/virada — no teste
        garantimos que começam ativos limpando qualquer marca de limpo */
     if (novo.efeitos && novo.efeitos[alvoId] && novo.efeitos[alvoId][poderId]) {
@@ -6497,7 +6547,7 @@ function AguaTracker() {
     persistir(novo);
     const alvoM = dados.members.find((m) => m.id === alvoId);
     const pod = PODERES.find((p) => p.id === poderId);
-    setToast(`🧪 ${pod ? pod.nome : poderId} aplicado em ${alvoM ? alvoM.name : "alvo"}.`);
+    setToast(`🧪 ${pod ? pod.nome : poderId}${tSupremo ? " CARREGADO" : ""} aplicado em ${alvoM ? alvoM.name : "alvo"}.`);
   };
   const limparEfeitosTeste = (alvoId) => {
     if (!dados) return;
@@ -6782,14 +6832,18 @@ function AguaTracker() {
       };
     }
     const exigidoH = horasExigidas(poderId, alvo);
-    if (seco < exigidoH * 3600000) {
+    /* Nível Supremo: pode atacar 30 min antes do tempo de seca normal */
+    const descontoSupremo = euSupremo ? 30 * 60000 : 0;
+    const exigidoMs = Math.max(0, exigidoH * 3600000 - descontoSupremo);
+    if (seco < exigidoMs) {
       const extra =
         poderId === "cacto" && alvo.bottleMl > 900
           ? " (garrafa grande: 4h)"
           : "";
+      const antec = euSupremo ? " (−30 min do supremo)" : "";
       return {
         ok: false,
-        motivo: `só ${fmtTempo(seco)} de seca — precisa de ${exigidoH}h sem registrar${extra}`,
+        motivo: `só ${fmtTempo(seco)} de seca — precisa de ${fmtTempo(exigidoMs)} sem registrar${extra}${antec}`,
       };
     }
     if (poderId === "cacto") {
@@ -6856,7 +6910,7 @@ function AguaTracker() {
         motivo = "esse efeito já está ativo nele";
       } else if (imuneF) {
         motivo = "acabou de bater a meta — imune";
-      } else if (secoF === null || secoF < exigidoH * 3600000) {
+      } else if (secoF === null || secoF < Math.max(0, exigidoH * 3600000 - (euSupremo ? 30 * 60000 : 0))) {
         motivo = `registrou água agora há pouco — só ${
           secoF === null ? "0 min" : fmtTempo(secoF)
         } de seca`;
@@ -6906,6 +6960,7 @@ function AguaTracker() {
         por: meuNome,
         curas: [],
         travaAte: 0,
+        supremo: euSupremo, /* atacante no Nível Supremo → efeito catastrófico */
       };
       novo.efeitos[alvo.id] = atuais;
       registrarHistorico(novo, alvo.id, {
@@ -8243,6 +8298,7 @@ function AguaTracker() {
               }
               alertando={alertas.some((a) => a.memberId === m.id)}
               avisoVuln={donoDoCartao ? avisoVulnDe(m) : null}
+              avisoFuria={donoDoCartao ? avisoFuriaDe(m) : null}
               efeitos={(() => {
                 const ativos = efeitosDe(m);
                 /* a areia do cartão é para os OUTROS verem: no cartão do
@@ -8730,6 +8786,7 @@ function AguaTracker() {
           membro={minhaTormenta.membro}
           bebido={minhaTormenta.bebido}
           semCeu={!!minhaTempestade}
+          carregado={!!(minhaTormenta.ef && minhaTormenta.ef.supremo)}
           onBeber={() => beber(minhaTormenta.id)}
           onDesfazer={() => desfazer(minhaTormenta.id)}
           cartao={
@@ -9662,6 +9719,12 @@ function AguaTracker() {
             <button className="teste-btn" onClick={() => aplicarPoderTeste(tPoder, tAlvo || (dados.members[0] && dados.members[0].id))}>Aplicar poder</button>
           </div>
           <div className="teste-linha">
+            <label className="teste-check">
+              <input type="checkbox" checked={tSupremo} onChange={(e) => setTSupremo(e.target.checked)} />
+              <span>Aplicar como <strong>carregado</strong> (atacante supremo → efeito catastrófico, saída a 115% / 140% tempestade)</span>
+            </label>
+          </div>
+          <div className="teste-linha">
             <button className="teste-btn2" onClick={() => limparEfeitosTeste(tAlvo || (dados.members[0] && dados.members[0].id))}>Limpar efeitos do alvo</button>
             <button className="teste-btn2" onClick={() => limparEfeitosTeste("__all__")}>Limpar tudo</button>
           </div>
@@ -9685,7 +9748,6 @@ function AguaTracker() {
               <li>Aplica poder <strong>30 min antes</strong> do tempo de seca normal.</li>
               <li>Seus poderes ficam <strong>catastróficos</strong> — muito mais difíceis de escapar.</li>
               <li>A vítima só sai bebendo <strong>15% a mais</strong> da meta dela.</li>
-              <li>Olhar poderoso e água carregada no seu card, pra todos verem.</li>
             </ul>
             <button className="supremo-ok" onClick={() => setPopupSupremo(false)}>Ativar fúria ⚡</button>
           </div>
