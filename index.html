@@ -1050,6 +1050,18 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 .frase-custom-remover { border: none; background: #EEF5F9; color: #9A3D33; width: 24px; height: 24px; border-radius: 7px; font-size: 15px; line-height: 1; cursor: pointer; flex-shrink: 0; }
 .frase-custom-remover:hover { background: #F8DED9; }
 .frase-add-abas .sino-aba { flex: 1; }
+/* Popup Nível Supremo */
+.supremo-pop { position: relative; width: min(420px, 92vw); background: #fff; border-radius: 22px; padding: 30px 24px 24px; text-align: center; box-shadow: 0 24px 60px rgba(11,52,70,.28); overflow: hidden; }
+.supremo-brilho { position: absolute; top: -42%; left: 50%; width: 340px; height: 340px; transform: translateX(-50%); background: radial-gradient(circle, rgba(65,201,230,.45), rgba(65,201,230,0) 70%); pointer-events: none; animation: supremoPulso 1.6s ease-in-out infinite; }
+@keyframes supremoPulso { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+.supremo-emblema { position: relative; width: 84px; height: 84px; margin: 0 auto 10px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(160deg, #EAFBFF, #BDEBFB); box-shadow: 0 8px 20px rgba(15,139,176,.3); }
+.supremo-titulo { position: relative; font-size: 22px; font-weight: 800; margin: 2px 0 6px; color: #0B3446; }
+.supremo-sub { position: relative; font-size: 13.5px; color: #4B7A8E; line-height: 1.5; margin: 0 0 14px; }
+.supremo-lista { position: relative; list-style: none; padding: 0; margin: 0 0 20px; text-align: left; display: flex; flex-direction: column; gap: 9px; }
+.supremo-lista li { font-size: 13px; color: #0B3446; line-height: 1.4; padding-left: 26px; position: relative; }
+.supremo-lista li::before { content: "⚡"; position: absolute; left: 0; top: -1px; }
+.supremo-ok { position: relative; font: inherit; font-size: 14px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #15A3C7, #0F8BB0); border: none; border-radius: 999px; padding: 12px 26px; cursor: pointer; box-shadow: 0 8px 18px rgba(15,139,176,.35); }
+.supremo-ok:hover { filter: brightness(1.05); }
 /* Editor de equipe (admin) */
 .equipe-modal { max-width: 560px; }
 .equipe-lista { display: flex; flex-direction: column; gap: 9px; margin: 14px 0 6px; overflow: visible; }
@@ -1664,7 +1676,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-01.42-imunidade-meta";
+const APP_VERSION = "2026-12-01.43-supremo-etapa1a";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -4075,6 +4087,32 @@ function face(cfg, uidOverride){
       ${extra}</g></svg>`;
 }
 
+/* ===== Olhar poderoso (Nível Supremo, >=150% da meta) =====
+   Sem pupila: energia azul (ou verde no becker) com brilho focado na borda,
+   risco horizontal aceso, pulsação rápida e variação sutil de tom. */
+function facePoderosa(uid, green) {
+  const P = green
+    ? { aura: "#35D29E", irisC: "#EFFFF8", iris1: "#86ECC6", iris1b: "#86ECC6;#A4F2D7;#79E6BB;#86ECC6", iris2: "#36C892", iris2b: "#36C892;#2EBD85;#49D3A1;#36C892", irisEdge: "#C6F7E2", rim: "#EAFFF3", streak: "#FFFFFF", spark: "#EAFFF4" }
+    : { aura: "#38C6EC", irisC: "#F0FCFF", iris1: "#8CE2FA", iris1b: "#8CE2FA;#A7EAF8;#7FDDF0;#8CE2FA", iris2: "#52CCF0", iris2b: "#52CCF0;#49C4E6;#66D4F2;#52CCF0", irisEdge: "#CBF2FF", rim: "#EAFCFF", streak: "#FFFFFF", spark: "#EAFBFF" };
+  const spark = (sx, sy, s, del) => `<path opacity="0.9" fill="${P.spark}" d="M${sx} ${sy - s} Q${sx} ${sy} ${sx + s} ${sy} Q${sx} ${sy} ${sx} ${sy + s} Q${sx} ${sy} ${sx - s} ${sy} Q${sx} ${sy} ${sx} ${sy - s} Z"><animate attributeName="opacity" values="0.15;0.95;0.15" dur="1.6s" begin="${del}s" repeatCount="indefinite"/></path>`;
+  const eye = (e) => ``
+    + `<g><ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx + 10}" ry="${e.ry + 10}" fill="${P.aura}" filter="url(#blur-${uid})"><animate attributeName="opacity" values="0.24;0.74;0.24" dur="0.72s" repeatCount="indefinite"/></ellipse></g>`
+    + `<ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx}" ry="${e.ry}" fill="url(#iris-${uid})"/>`
+    + `<ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx - 3}" ry="${e.ry - 3}" fill="none" stroke="${P.rim}" stroke-width="5" opacity="0.85" filter="url(#blur-${uid})"><animate attributeName="opacity" values="0.45;1;0.45" dur="0.72s" repeatCount="indefinite"/><animate attributeName="stroke-width" values="4.2;6;4.2" dur="0.72s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/></ellipse>`
+    + `<ellipse cx="${e.cx}" cy="${e.cy - 1}" rx="${(e.rx * 0.82).toFixed(1)}" ry="${(e.ry * 0.24).toFixed(1)}" fill="${P.streak}" opacity="0.9" filter="url(#blurS-${uid})"><animate attributeName="opacity" values="0.6;1;0.6" dur="0.72s" repeatCount="indefinite"/></ellipse>`
+    + `<ellipse cx="${e.cx}" cy="${e.cy - 1}" rx="${(e.rx * 0.56).toFixed(1)}" ry="${(e.ry * 0.11).toFixed(1)}" fill="${P.streak}"/>`
+    + `<ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx}" ry="${e.ry}" fill="none" stroke="${INK}" stroke-width="4"/>`;
+  const brows = `<path d="M55 33 Q79 23 103 33" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M101 33 Q125 23 149 33" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
+  return `<svg viewBox="52 12 102 120" aria-hidden="true"><defs>`
+    + `<radialGradient id="iris-${uid}" cx="50%" cy="48%" r="62%"><stop offset="0%" stop-color="${P.irisC}"/><stop offset="40%" stop-color="${P.iris1}"><animate attributeName="stop-color" values="${P.iris1b}" dur="2.6s" calcMode="spline" keyTimes="0;0.35;0.7;1" keySplines="0.4 0 0.6 1;0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/></stop><stop offset="78%" stop-color="${P.iris2}"><animate attributeName="stop-color" values="${P.iris2b}" dur="2.6s" calcMode="spline" keyTimes="0;0.35;0.7;1" keySplines="0.4 0 0.6 1;0.4 0 0.6 1;0.4 0 0.6 1" repeatCount="indefinite"/></stop><stop offset="100%" stop-color="${P.irisEdge}"/></radialGradient>`
+    + `<filter id="blur-${uid}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>`
+    + `<filter id="blurS-${uid}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.8"/></filter>`
+    + `</defs><g><animateTransform attributeName="transform" type="translate" values="0 0;0 -1.2;0 0;0 1.2;0 0" dur="2.6s" repeatCount="indefinite"/>`
+    + eye(R) + eye(L) + brows
+    + spark(150, 44, 7, 0) + spark(57, 58, 6, 0.7) + spark(143, 110, 6, 1.2)
+    + `</g></svg>`;
+}
+
 const bU=(s)=>brow(s);
 /* mapeadas = gatilho no app; extras = opcionais */
 const EXPR=[
@@ -4124,6 +4162,13 @@ const EXPR=[
 
 const EXPR_BY_KEY = Object.fromEntries(EXPR.map(e => [e.key, e]));
 function OlhosGarrafa({ tipo, expr, tremor, uid }) {
+  const pos0 = EYE_POS[tipo] || EYE_POS["padrao"];
+  if (expr === "supremo") {
+    return (
+      <div className="olhos-garrafa" style={{ top: pos0.top, left: pos0.left, width: pos0.w }}
+           dangerouslySetInnerHTML={{ __html: facePoderosa("sup-" + (uid || "x"), tipo === "becker") }} />
+    );
+  }
   let cfg = EXPR_BY_KEY[expr] || EXPR_BY_KEY["neutra"];
   /* o tremor da raiva só nos primeiros ~10s (25 ciclos de .4s) e, com uid
      estável, o re-render não reinicia a animação */
@@ -5290,6 +5335,8 @@ function AguaTracker() {
   const [frasesAberto, setFrasesAberto] = useState(false); // painel admin: banco de frases da equipe
   const [novaFrase, setNovaFrase] = useState(""); // texto da frase sendo adicionada
   const [novaFraseAba, setNovaFraseAba] = useState("provocar"); // "provocar" | "elogiar"
+  const [testeMl, setTesteMl] = useState({}); // água de TESTE (local, não conta no painel/ranking) por membro
+  const [popupSupremo, setPopupSupremo] = useState(false); // popup de chegada ao Nível Supremo
   const [tPoder, setTPoder] = useState("tormenta"); // ambiente de teste: poder selecionado
   const [tAlvo, setTAlvo] = useState(""); // ambiente de teste: alvo selecionado
   const [testeOculto, setTesteOculto] = useState(false); // barra de teste recolhida
@@ -6339,6 +6386,14 @@ function AguaTracker() {
 
   const expressaoDe = (m) => {
     const now = Date.now();
+    /* Nível Supremo (>=150% da meta) vence tudo — inclui água de teste local */
+    {
+      const cH = registrosHoje[m.id] || 0, exH = extrasHoje[m.id] || 0;
+      const exT = (testeMl && testeMl[m.id]) || 0;
+      if (m.goalMl > 0 && (cH * m.bottleMl + exH + exT) / m.goalMl >= 1.5) {
+        return { key: "supremo", tremor: false };
+      }
+    }
     const efs = efeitosDe(m);
     const tipos = Object.keys(efs);
     const ultimoGole = Number((dados.ultimo && dados.ultimo[m.id]) || 0);
@@ -6457,6 +6512,33 @@ function AguaTracker() {
       setToast(`🧪 Efeitos de ${alvoM ? alvoM.name : "alvo"} limpos.`);
     }
     persistir(novo);
+  };
+
+  /* Dispara o popup do Nível Supremo uma vez por dia quando o membro cruza 150% */
+  const talvezPopupSupremo = (pctAntes, pctDepois) => {
+    if (pctAntes >= 1.5 || pctDepois < 1.5) return;
+    const chave = "agua-supremo-visto-" + dia;
+    let jaViu = false;
+    try { jaViu = !!localStorage.getItem(chave); } catch (e) {}
+    if (jaViu) return;
+    try { localStorage.setItem(chave, "1"); } catch (e) {}
+    setPopupSupremo(true);
+  };
+
+  /* ===== Água de TESTE (local, NÃO conta no painel principal / ranking) ===== */
+  const beberTeste = () => {
+    const alvo = (meusMembros && meusMembros[0]) || (dados.members && dados.members[0]);
+    if (!alvo || !alvo.goalMl) return;
+    const passo = Math.max(100, Math.round(alvo.goalMl * 0.25));
+    const atual = (testeMl && testeMl[alvo.id]) || 0;
+    const base = (registrosHoje[alvo.id] || 0) * alvo.bottleMl + (extrasHoje[alvo.id] || 0);
+    talvezPopupSupremo((base + atual) / alvo.goalMl, (base + atual + passo) / alvo.goalMl);
+    setTesteMl((prev) => ({ ...prev, [alvo.id]: ((prev && prev[alvo.id]) || 0) + passo }));
+  };
+  const zerarTeste = () => {
+    setTesteMl({});
+    try { localStorage.removeItem("agua-supremo-visto-" + dia); } catch (e) {}
+    setToast("🧪 Água de teste zerada.");
   };
 
   /* Resolve o palpite do atacante que esbarrou na Carta Anti-Seca */
@@ -8137,7 +8219,7 @@ function AguaTracker() {
       <div className="grade">
         {membrosOrdenados.map((m) => {
           const c = registrosHoje[m.id] || 0;
-          const extraMl = extrasHoje[m.id] || 0;
+          const extraMl = (extrasHoje[m.id] || 0) + ((testeMl && testeMl[m.id]) || 0); /* +água de teste (local, não persiste) */
           const donoDoCartao =
             !m.ownerId ||
             m.ownerId === meuDispositivo ||
@@ -9582,6 +9664,30 @@ function AguaTracker() {
           <div className="teste-linha">
             <button className="teste-btn2" onClick={() => limparEfeitosTeste(tAlvo || (dados.members[0] && dados.members[0].id))}>Limpar efeitos do alvo</button>
             <button className="teste-btn2" onClick={() => limparEfeitosTeste("__all__")}>Limpar tudo</button>
+          </div>
+          <div className="teste-linha">
+            <button className="teste-btn" onClick={beberTeste} title="Soma 25% da meta no SEU card (local, não conta no painel). ~6 cliques chegam ao Nível Supremo.">💧 Beber água (teste)</button>
+            <button className="teste-btn2" onClick={zerarTeste}>Zerar água de teste</button>
+          </div>
+        </div>
+      )}
+
+      {popupSupremo && (
+        <div className="modal-fundo" onClick={() => setPopupSupremo(false)}>
+          <div className="supremo-pop" onClick={(e) => e.stopPropagation()}>
+            <div className="supremo-brilho" aria-hidden="true" />
+            <div className="supremo-emblema" aria-hidden="true">
+              <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#0B3446" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 L3 14 h7 l-1 8 L19 10 h-7 z" fill="#F6C945" stroke="#C99A24" /></svg>
+            </div>
+            <h2 className="supremo-titulo">Nível Supremo da Água!</h2>
+            <p className="supremo-sub">Você passou de <strong>150%</strong> da meta e entrou em estado supremo. Enquanto estiver carregado, você ganha:</p>
+            <ul className="supremo-lista">
+              <li>Aplica poder <strong>30 min antes</strong> do tempo de seca normal.</li>
+              <li>Seus poderes ficam <strong>catastróficos</strong> — muito mais difíceis de escapar.</li>
+              <li>A vítima só sai bebendo <strong>15% a mais</strong> da meta dela.</li>
+              <li>Olhar poderoso e água carregada no seu card, pra todos verem.</li>
+            </ul>
+            <button className="supremo-ok" onClick={() => setPopupSupremo(false)}>Ativar fúria ⚡</button>
           </div>
         </div>
       )}
