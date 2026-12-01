@@ -1478,8 +1478,8 @@ const testeLerDados = () => { try { return sessionStorage.getItem(TESTE_DADOS_KE
 const testeGravarDados = (v) => { try { sessionStorage.setItem(TESTE_DADOS_KEY, v); } catch {} };
 function entrarModoTeste(dadosAtuais, donoId) {
   try {
-    /* no ambiente de teste as águas começam zeradas (slate limpo p/ testar poderes) */
-    const _limpo = { ...(dadosAtuais || {}), intake: {}, extras: {} };
+    /* no ambiente de teste as águas E os efeitos começam zerados (slate limpo) */
+    const _limpo = { ...(dadosAtuais || {}), intake: {}, extras: {}, efeitos: {} };
     sessionStorage.setItem(TESTE_DADOS_KEY, JSON.stringify(_limpo));
     sessionStorage.setItem(TESTE_DONO_KEY, donoId || "");
     sessionStorage.setItem(TESTE_FLAG_KEY, "1");
@@ -1509,7 +1509,7 @@ async function testeRessincronizar() {
     if (r.ok) {
       let d = {};
       try { d = JSON.parse(await r.text()) || {}; } catch {}
-      d.intake = {}; d.extras = {}; /* traz o time real, mas com as águas zeradas */
+      d.intake = {}; d.extras = {}; d.efeitos = {}; /* traz o time real, mas com águas e efeitos zerados */
       testeGravarDados(JSON.stringify(d));
     }
   } catch {}
@@ -1697,7 +1697,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-01.45-teste-zera-agua";
+const APP_VERSION = "2026-12-01.46-teste-zera-efeitos";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
