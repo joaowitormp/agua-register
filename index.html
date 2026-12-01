@@ -1478,7 +1478,9 @@ const testeLerDados = () => { try { return sessionStorage.getItem(TESTE_DADOS_KE
 const testeGravarDados = (v) => { try { sessionStorage.setItem(TESTE_DADOS_KEY, v); } catch {} };
 function entrarModoTeste(dadosAtuais, donoId) {
   try {
-    sessionStorage.setItem(TESTE_DADOS_KEY, JSON.stringify(dadosAtuais || {}));
+    /* no ambiente de teste as águas começam zeradas (slate limpo p/ testar poderes) */
+    const _limpo = { ...(dadosAtuais || {}), intake: {}, extras: {} };
+    sessionStorage.setItem(TESTE_DADOS_KEY, JSON.stringify(_limpo));
     sessionStorage.setItem(TESTE_DONO_KEY, donoId || "");
     sessionStorage.setItem(TESTE_FLAG_KEY, "1");
     sessionStorage.removeItem(TESTE_VERCOMO_KEY);
@@ -1504,7 +1506,12 @@ function testeVerComo(deviceId) {
 async function testeRessincronizar() {
   try {
     const r = await fetch("/api/dados", { cache: "no-store" });
-    if (r.ok) { testeGravarDados(await r.text()); }
+    if (r.ok) {
+      let d = {};
+      try { d = JSON.parse(await r.text()) || {}; } catch {}
+      d.intake = {}; d.extras = {}; /* traz o time real, mas com as águas zeradas */
+      testeGravarDados(JSON.stringify(d));
+    }
   } catch {}
   location.reload();
 }
@@ -1690,7 +1697,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-01.44-supremo-etapa2";
+const APP_VERSION = "2026-12-01.45-teste-zera-agua";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -7144,6 +7151,16 @@ function AguaTracker() {
     }
     aoRegistrarAgua(novo, id, agora);
     persistir(novo);
+    /* popup do Nível Supremo quando EU cruzo 150% bebendo de verdade */
+    if (alvoNovo && meusMembros.some((m) => m.id === id) && alvoNovo.goalMl > 0) {
+      const antesC = (dados.intake[dia] && dados.intake[dia][id]) || 0;
+      const ex = (dados.extras && dados.extras[dia] && dados.extras[dia][id]) || 0;
+      const t = (testeMl && testeMl[id]) || 0;
+      talvezPopupSupremo(
+        (antesC * alvoNovo.bottleMl + ex + t) / alvoNovo.goalMl,
+        ((antesC + 1) * alvoNovo.bottleMl + ex + t) / alvoNovo.goalMl
+      );
+    }
     const membro = dados.members.find((m) => m.id === id);
     if (membro) verificarSeguranca(id, membro.bottleMl);
   };
