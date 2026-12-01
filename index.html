@@ -1664,7 +1664,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-11-16.41-frases-equipe";
+const APP_VERSION = "2026-12-01.42-imunidade-meta";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -6681,12 +6681,13 @@ function AguaTracker() {
           "você protegeu essa pessoa com a Carta Anti-Seca — não dá para atacar quem você blindou",
       };
     }
-    if (!alvoProtegido && (poderId === "cacto" || poderId === "deserto")) {
+    if (!alvoProtegido && ["cacto", "deserto", "tempestade", "tormenta"].includes(poderId)) {
       const cAlvo = registrosHoje[alvo.id] || 0;
       const eAlvo = extrasHoje[alvo.id] || 0;
       const pctAlvo =
         alvo.goalMl > 0 ? (cAlvo * alvo.bottleMl + eAlvo) / alvo.goalMl : 0;
-      /* imunidade só com a meta inteira batida */
+      /* imunidade só com a meta inteira batida — vale para TODOS os poderes
+         de seca (cacto, deserto, soterramento e tempestade) */
       if (pctAlvo >= 1) {
         return { ok: false, motivo: "já bateu a meta de hoje — imune" };
       }
@@ -6764,7 +6765,7 @@ function AguaTracker() {
       const protegidoF = !!(cartaF && cartaF.paraId === alvo.id);
       const imuneF = protegidoF
         ? false /* protegido pela carta: o golpe entra para o rebote rolar */
-        : (poderId === "cacto" || poderId === "deserto") && pctF >= 1;
+        : ["cacto", "deserto", "tempestade", "tormenta"].includes(poderId) && pctF >= 1;
       const efsF = normalizarEfeitos(base.efeitos && base.efeitos[alvo.id]);
       const mesmoAtivo =
         efsF[poderId] && chaveDe(new Date(efsF[poderId].desde || 0)) === dia;
