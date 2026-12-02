@@ -1954,7 +1954,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.66-lista-mascara-fade";
+const APP_VERSION = "2026-12-02.67-teste-adivinha-sempre";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -6981,20 +6981,20 @@ function AguaTracker() {
   /* ===== Ambiente de teste: aplicar/limpar poderes sem restrição ===== */
   const aplicarPoderTeste = (poderId, alvoId) => {
     if (!poderId || !alvoId || !dados) return;
-    /* Carta Anti-Seca: se o alvo está protegido por carta de OUTRO, o golpe
-       trava e cai no rebote — igualzinho ao jogo real (dispara a adivinhação,
-       a pontuação e a quebra da carta). Só vale para os poderes de seca. */
+    /* Carta Anti-Seca: se o alvo está protegido, o golpe trava e cai no rebote
+       — dispara a adivinhação, a pontuação e a quebra. No TESTE isso vale até
+       quando você mesma colocou a carta (teste:true), para dar para testar o
+       palpite sem precisar trocar o "Ver como". Só para os poderes de seca. */
     const cartaF =
       dados.carta && dados.carta.dia === dia && !dados.carta.usada
         ? dados.carta
         : null;
-    const cartaMinha = cartaF && meusMembros.some((m) => m.id === cartaF.porId);
     const alvoCarta = dados.members.find((m) => m.id === alvoId);
     if (
-      cartaF && !cartaMinha && cartaF.paraId === alvoId && alvoCarta &&
+      cartaF && cartaF.paraId === alvoId && alvoCarta &&
       ["cacto", "deserto", "tempestade", "tormenta"].includes(poderId)
     ) {
-      setAdivinhacao({ poderId, alvo: alvoCarta, carta: cartaF });
+      setAdivinhacao({ poderId, alvo: alvoCarta, carta: cartaF, teste: true });
       rirCarta(cartaF.porId); /* o autor da carta ri do esbarrão */
       return;
     }
@@ -9347,7 +9347,10 @@ function AguaTracker() {
           poderId={adivinhacao.poderId}
           alvoNome={adivinhacao.alvo.name}
           candidatos={dados.members
-            .filter((m) => m.id !== adivinhacao.alvo.id && !meusMembros.some((x) => x.id === m.id))
+            .filter((m) =>
+              m.id !== adivinhacao.alvo.id &&
+              (adivinhacao.teste || !meusMembros.some((x) => x.id === m.id))
+            )
             .map((m) => ({ id: m.id, name: m.name }))}
           onPalpite={(id) => resolverAdivinhacao(id)}
         />
