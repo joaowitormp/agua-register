@@ -792,10 +792,10 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 .carta-x {
   position: absolute; top: 8px; right: 8px; z-index: 5;
   width: 28px; height: 28px; border-radius: 50%; border: none; cursor: pointer;
-  background: #5E48C8; color: #fff; font-size: 18px; line-height: 1;
-  display: grid; place-items: center; box-shadow: 0 2px 7px rgba(45,28,86,.4);
+  background: #554F7A; color: #fff; font-size: 18px; line-height: 1;
+  display: grid; place-items: center; box-shadow: 0 2px 6px rgba(40,36,60,.35);
 }
-.carta-x:hover { background: #4C38AC; }
+.carta-x:hover { background: #474168; }
 .carta-x-confirma {
   position: absolute; inset: 0; z-index: 6; border-radius: 16px; cursor: default;
   background: rgba(45, 28, 86, 0.94); color: #F3EFFF;
@@ -824,14 +824,14 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
 }
 .carta-frente {
-  background: #6E57CE; color: #FFFFFF;
-  border: 1px solid #4E3BA6; font-size: 13.5px;
+  background: #6B6497; color: #FFFFFF;
+  border: 1px solid #554F7A; font-size: 13.5px;
   opacity: 1;
 }
-.carta-frente .carta-conteudo span { color: #EDE7FB; }
+.carta-frente .carta-conteudo span { color: #E8E5F2; }
 .carta-verso {
-  background: linear-gradient(162deg, #7B63E6, #5E48C8); color: #F3EFFF;
-  border: 1px solid #5A46B0; font-size: 12.5px;
+  background: #5F5888; color: #F0EEF6;
+  border: 1px solid #4A446B; font-size: 12.5px;
   transform: rotateY(180deg);
 }
 .carta-verso .carta-conteudo strong { color: #FFFFFF; }
@@ -1816,7 +1816,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.54-preanim-cacto";
+const APP_VERSION = "2026-12-02.55-carta-fosca";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
