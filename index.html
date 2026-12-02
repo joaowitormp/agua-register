@@ -360,6 +360,10 @@ body { margin: 0; }
 .df-pos { color: #1E9E63; border: 1px solid #BEE7CF; }
 .df-neg { color: #D64545; border: 1px solid #F3C9C9; }
 .df-anulado { color: #4B5563; border: 1px solid #D6DBE2; }
+/* destaques inline na janela da carta */
+.df-g { color: #1E9E63; }
+.df-v { color: #D64545; }
+.regras-poder-nota { margin-top: 8px; color: #4B7A8E; font-size: 12px; font-style: italic; }
 @keyframes subir-sumir {
   0%   { opacity: 0; transform: translateY(14px) scale(0.9); }
   18%  { opacity: 1; transform: translateY(0) scale(1); }
@@ -872,12 +876,63 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   background: #C0564A; padding: 11px;
 }
 .carta-descartar-sim:hover { background: #A8463B; }
+
+/* ===== Quebra da carta no card do protegido (Etapa 4) ===== */
+.carta-rompe-camada { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: visible; }
+/* borda luminosa roxa que pulsa e some */
+.carta-rompe-borda {
+  position: absolute; inset: 0; border-radius: 16px; pointer-events: none;
+  box-shadow: 0 0 0 2px #7B63E6, 0 0 20px 4px rgba(123, 99, 230, 0.75), 0 0 0 6px rgba(123, 99, 230, 0.22);
+  opacity: 0; animation: carta-borda-roxa 1.15s ease-out forwards;
+}
+@keyframes carta-borda-roxa {
+  0% { opacity: 0; }
+  14% { opacity: 1; }
+  55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* a carta inteira voa para a diagonal superior direita enquanto quebra */
+.carta-rompe-voo {
+  position: absolute; top: 50%; left: 50%; width: 64px; height: 90px;
+  margin: -45px 0 0 -32px;
+  animation: carta-voa 1.05s cubic-bezier(.3,.7,.4,1) forwards;
+}
+@keyframes carta-voa {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(58px, -72px) rotate(18deg); opacity: 0; }
+}
+/* cada caco é uma fatia triangular (gradiente roxo do verso da carta) que,
+   além de voar junto, se espalha para fora do centro e some */
+.carta-caco {
+  position: absolute; inset: 0;
+  background: linear-gradient(162deg, #7B63E6, #5E48C8);
+  border: 0.5px solid rgba(222, 213, 246, 0.6);
+  transform-origin: 32px 45px;
+  animation: caco-espalha 1.05s ease-out forwards;
+}
+/* 8 fatias radiais a partir do centro (ponto 32,45 em caixa 64×90) */
+.caco-0 { clip-path: polygon(32px 45px, 0 0, 32px 0); --dx: -22px; --dy: -30px; --r: -34deg; }
+.caco-1 { clip-path: polygon(32px 45px, 32px 0, 64px 0); --dx: 20px; --dy: -32px; --r: 30deg; }
+.caco-2 { clip-path: polygon(32px 45px, 64px 0, 64px 45px); --dx: 36px; --dy: -12px; --r: 42deg; }
+.caco-3 { clip-path: polygon(32px 45px, 64px 45px, 64px 90px); --dx: 34px; --dy: 18px; --r: 26deg; }
+.caco-4 { clip-path: polygon(32px 45px, 64px 90px, 32px 90px); --dx: 16px; --dy: 32px; --r: -22deg; }
+.caco-5 { clip-path: polygon(32px 45px, 32px 90px, 0 90px); --dx: -18px; --dy: 30px; --r: -30deg; }
+.caco-6 { clip-path: polygon(32px 45px, 0 90px, 0 45px); --dx: -34px; --dy: 14px; --r: -42deg; }
+.caco-7 { clip-path: polygon(32px 45px, 0 45px, 0 0); --dx: -34px; --dy: -14px; --r: 38deg; }
+@keyframes caco-espalha {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  30% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .carta-palco { animation: none; }
   .carta-giro { transition: none; }
   .bastao-rei .bastao-svg { animation: none; transform: rotate(-15deg); }
   .cartao.rei-conquista { animation: none; }
   .cact-bastao, .cact-cacto { transition: none; }
+  .carta-rompe-voo, .carta-caco { animation-duration: 0.01s; }
+  .carta-rompe-borda { animation-duration: 0.6s; }
 }
 
 /* Tempestade de areia */
@@ -1218,6 +1273,7 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 .teste-btn { font: inherit; font-size: 13px; font-weight: 700; color: #FFFFFF; background: #0F8BB0; border: none; border-radius: 9px; padding: 9px 12px; cursor: pointer; width: 100%; }
 .teste-btn:hover { background: #0C7696; }
 .teste-btn2 { font: inherit; font-size: 12.5px; font-weight: 600; color: #EAF6FA; background: #163A4C; border: 1px solid #27576E; border-radius: 9px; padding: 8px 12px; cursor: pointer; width: 100%; }
+.teste-sub { font-size: 11px; font-weight: 800; letter-spacing: .3px; color: #8FB6C6; text-transform: uppercase; }
 .teste-btn2:hover { background: #1D4A60; }
 .aus-navdia { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px 0 14px; }
 .aus-navdia button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #D4E6EE; background: #fff; color: #0F8BB0; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
@@ -1747,7 +1803,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.50-desempenho-flutua";
+const APP_VERSION = "2026-12-02.52-carta-quebra-teste";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2390,14 +2446,16 @@ function calcularDesempenho(members, intake, extras, historico, semanaOffset, au
         diasValidos++;
       });
       let penal = 0;
+      let bonus = 0;
       ((historico && historico[m.id]) || []).forEach((e) => {
         if (!e || e.anulado) return;
         if (e.t < ini || e.t > fimTs) return;
+        if (BONUS[e.tipo]) { bonus += Math.abs(e.pct || BONUS[e.tipo]); return; }
         if (e.t < PENALIDADE_DESDE) return;
         if (PENALIDADE[e.tipo]) penal += Math.abs(e.pct || PENALIDADE[e.tipo]);
       });
       const mediaPct = diasValidos > 0 ? (soma / diasValidos) * 100 : 0;
-      return { membro: m, criadoEm, desempenho: mediaPct - penal, penal };
+      return { membro: m, criadoEm, desempenho: mediaPct - penal + bonus, penal, bonus };
     })
     .sort((a, b) => b.desempenho - a.desempenho);
 }
@@ -2799,6 +2857,11 @@ const AREIA_COLS = 24;
 
 /* Penalidade de cada poder no desempenho semanal de quem sofre (em %) */
 const PENALIDADE = { cacto: 4, deserto: 8, tempestade: 10, tormenta: 12 };
+/* Bônus de desempenho da Carta Anti-Seca (em %), somados no ranking:
+   carta-protecao = quem jogou a carta e protegeu com sucesso (atacante errou
+   quem a colocou); carta-palpite = atacante que adivinhou quem jogou a carta.
+   Tipos novos, sem legado — por isso não precisam de marco "desde". */
+const BONUS = { "carta-protecao": 8, "carta-palpite": 5 };
 /* As penalidades no desempenho só valem para poderes aplicados a partir
    desta atualização — nada do que aconteceu antes desconta nada. O marco
    é o momento em que esta versão entrou no ar */
@@ -4595,7 +4658,23 @@ function FraseMassa({ frase, destinos, aberto, onInfo, onEnviar, exclusiva }) {
   );
 }
 
-function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoSupremo = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false }) {
+/* Animação da carta sendo rompida: a carta sai na diagonal superior direita
+   do card do protegido, quebrando em vários cacos que se espalham e somem ao
+   mesmo tempo, enquanto uma borda luminosa roxa pulsa no card. ~1,1s. */
+function CartaRompe() {
+  return (
+    <div className="carta-rompe-camada" aria-hidden="true">
+      <div className="carta-rompe-borda" />
+      <div className="carta-rompe-voo">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <span key={i} className={`carta-caco caco-${i}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoSupremo = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false, quebrandoCarta = false }) {
   const [confirmando, setConfirmando] = useState(false);
   const [avisoFechado, setAvisoFechado] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
@@ -4650,6 +4729,7 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
       className={`cartao ${flutuante ? "cartao-flutuante" : ""} ${dono && !flutuante ? "meu" : ""} ${alertando ? "alertando" : ""} ${desertico ? "desertico" : ""} ${soterrado ? "soterrado" : ""} ${tormentado ? "tormentado" : ""} ${noivo ? "noivo" : ""}`}
     >
       {rei && !noivo && <BastaoRei />}
+      {quebrandoCarta && <CartaRompe />}
       {petrif && (
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
           <defs>
@@ -5435,6 +5515,7 @@ function AguaTracker() {
   const [testeMl, setTesteMl] = useState({}); // água de TESTE (local, não conta no painel/ranking) por membro
   const [popupSupremo, setPopupSupremo] = useState(false); // popup de chegada ao Nível Supremo
   const [flutuantes, setFlutuantes] = useState([]); // números de desempenho subindo na tela
+  const [cartaQuebra, setCartaQuebra] = useState(null); // { id } do protegido cujo card mostra a quebra da carta
   const [tPoder, setTPoder] = useState("tormenta"); // ambiente de teste: poder selecionado
   const [tAlvo, setTAlvo] = useState(""); // ambiente de teste: alvo selecionado
   const [tSupremo, setTSupremo] = useState(false); // ambiente de teste: aplicar como poder CARREGADO (supremo)
@@ -6612,6 +6693,22 @@ function AguaTracker() {
   /* ===== Ambiente de teste: aplicar/limpar poderes sem restrição ===== */
   const aplicarPoderTeste = (poderId, alvoId) => {
     if (!poderId || !alvoId || !dados) return;
+    /* Carta Anti-Seca: se o alvo está protegido por carta de OUTRO, o golpe
+       trava e cai no rebote — igualzinho ao jogo real (dispara a adivinhação,
+       a pontuação e a quebra da carta). Só vale para os poderes de seca. */
+    const cartaF =
+      dados.carta && dados.carta.dia === dia && !dados.carta.usada
+        ? dados.carta
+        : null;
+    const cartaMinha = cartaF && meusMembros.some((m) => m.id === cartaF.porId);
+    const alvoCarta = dados.members.find((m) => m.id === alvoId);
+    if (
+      cartaF && !cartaMinha && cartaF.paraId === alvoId && alvoCarta &&
+      ["cacto", "deserto", "tempestade", "tormenta"].includes(poderId)
+    ) {
+      setAdivinhacao({ poderId, alvo: alvoCarta, carta: cartaF });
+      return;
+    }
     const novo = structuredClone(dados);
     aplicarEfeito(novo, alvoId, poderId, "Modo teste", Date.now(), tSupremo);
     /* o soterramento/tempestade só "saem" via limpo/virada — no teste
@@ -6639,6 +6736,45 @@ function AguaTracker() {
     persistir(novo);
   };
 
+  /* ===== Ambiente de teste: Carta Anti-Seca ===== */
+  /* Oferece a carta a quem estou vendo: a carta real aparece no canto e eu
+     posso virá-la e escolher quem proteger, exatamente como no jogo. */
+  const oferecerCartaTeste = () => {
+    if (!dados) return;
+    const eu = meusMembros[0];
+    if (!eu) { setToast("🧪 Escolha em 'Ver como' quem recebe a carta."); return; }
+    const novo = structuredClone(dados);
+    novo.cartaOferta = { paraId: eu.id, at: Date.now(), dia };
+    delete novo.carta;
+    persistir(novo);
+    setCartaVirada(false);
+    setCartaAlvo(false);
+    setToast(`🧪 Carta oferecida a ${eu.name}. Vire-a no canto e escolha quem proteger.`);
+  };
+  /* Atalho: quem estou vendo joga a carta já protegendo o Alvo selecionado,
+     pulando a oferta de 1h — pronto para trocar de 'Ver como' e atacar. */
+  const jogarCartaTeste = (protegidoId) => {
+    if (!dados || !protegidoId) return;
+    const eu = meusMembros[0];
+    if (!eu) { setToast("🧪 Escolha em 'Ver como' quem joga a carta."); return; }
+    if (protegidoId === eu.id) { setToast("🧪 A carta protege outra pessoa, não quem a joga."); return; }
+    const novo = structuredClone(dados);
+    novo.carta = { paraId: protegidoId, porId: eu.id, dia, at: Date.now(), usada: false };
+    delete novo.cartaOferta;
+    persistir(novo);
+    const prot = dados.members.find((m) => m.id === protegidoId);
+    setToast(`🧪 ${eu.name} protegeu ${prot ? prot.name : "alguém"}. Troque 'Ver como' para o atacante e aplique um poder nesse alvo.`);
+  };
+  const limparCartaTeste = () => {
+    if (!dados) return;
+    const novo = structuredClone(dados);
+    delete novo.carta;
+    delete novo.cartaOferta;
+    persistir(novo);
+    setCartaQuebra(null);
+    setToast("🧪 Cartas do sandbox limpas.");
+  };
+
   /* Dispara o popup do Nível Supremo uma vez por dia quando o membro cruza 150% */
   const talvezPopupSupremo = (pctAntes, pctDepois) => {
     if (pctAntes >= 1.5 || pctDepois < 1.5) return;
@@ -6664,6 +6800,16 @@ function AguaTracker() {
     setTimeout(() => setFlutuantes((lista) => lista.filter((x) => x.id !== id)), 1000);
   };
 
+  /* Dispara a animação de quebra da carta no card do protegido (~1,1s) */
+  const romperCarta = (protegidoId) => {
+    if (!protegidoId) return;
+    setCartaQuebra({ id: protegidoId });
+    setTimeout(
+      () => setCartaQuebra((c) => (c && c.id === protegidoId ? null : c)),
+      1300
+    );
+  };
+
   /* Resolve o palpite do atacante que esbarrou na Carta Anti-Seca */
   const resolverAdivinhacao = (palpiteId) => {
     const info = adivinhacao;
@@ -6679,6 +6825,8 @@ function AguaTracker() {
     const acertou = palpiteId === carta.porId;
 
     const nomePoder = (PODERES.find((p) => p.id === poderId) || {}).nome || "o feitiço";
+    /* a carta do protegido se rompe — animação no card dele (Etapa 4) */
+    romperCarta(alvo.id);
     novo.nudges = (novo.nudges || []).filter((n) => agora - n.at < 2 * 60 * 60 * 1000);
     const avisarProtetor = (frase) => {
       if (!carta.porId) return;
@@ -6695,6 +6843,11 @@ function AguaTracker() {
       /* desmascarou o protetor: a vítima e o protetor pagam o pato */
       aplicarEfeito(novo, alvo.id, poderId, meuNome, agora);
       if (protetor) aplicarEfeito(novo, protetor.id, poderId, meuNome, agora);
+      /* +5% de desempenho para quem adivinhou quem jogou a carta (sou eu) */
+      if (eu) {
+        registrarHistorico(novo, eu.id, { t: agora, tipo: "carta-palpite", pct: BONUS["carta-palpite"] });
+        mostrarDesempenho(BONUS["carta-palpite"], "pos");
+      }
       localStorage.setItem(`agua-${poderId}-cooldown`, String(agora));
       avisarProtetor(
         `🃏 Sua carta protegeu ${alvo.name}, mas ${meuNome} adivinhou que foi você quem a jogou. ${nomePoder} caiu sobre vocês dois.`
@@ -6718,6 +6871,8 @@ function AguaTracker() {
       const metaBatida = eu && eu.goalMl > 0 && c * eu.bottleMl + e >= eu.goalMl;
       if (eu && !metaBatida) {
         aplicarEfeito(novo, eu.id, poderId, `${nomeCarta}`, agora);
+        /* o feitiço voltou contra mim: mostra o desconto na minha tela */
+        mostrarDesempenho(penalidadeEfetiva(poderId, eu.goalMl), "neg");
       }
       if (carta.porId) {
         if (!novo.roubos) novo.roubos = {};
@@ -6725,6 +6880,10 @@ function AguaTracker() {
         /* A Cartada Certeira: protegeu alguém e fez o feitiço ricochetear */
         if (!novo.cartadas) novo.cartadas = {};
         novo.cartadas[carta.porId] = true;
+        /* +8% de desempenho para quem jogou a carta e protegeu com sucesso.
+           O protetor não sou eu — o número flutuante aparece na tela dele
+           quando acessa o painel (evento "enquanto ausente", Etapa 6). */
+        registrarHistorico(novo, carta.porId, { t: agora, tipo: "carta-protecao", pct: BONUS["carta-protecao"] });
       }
       avisarProtetor(
         `🃏 Sua carta funcionou! ${meuNome} tentou ${nomePoder} em ${alvo.name}, errou o palpite sobre quem protegeu e levou o próprio feitiço de volta.` +
@@ -8420,6 +8579,7 @@ function AguaTracker() {
               onBeber={beber}
               onDesfazer={desfazer}
               onRemover={remover}
+              quebrandoCarta={!!(cartaQuebra && cartaQuebra.id === m.id)}
             />
           );
         })}
@@ -8774,6 +8934,26 @@ function AguaTracker() {
               <p className="regras-poder-linha">
                 • Se o atacante mirar em <strong>outra pessoa</strong>, nada
                 acontece: a carta se desfaz e só você é avisado.
+              </p>
+
+              <p className="regras-poder-nome">O que isso vale no desempenho</p>
+              <p className="regras-poder-linha">
+                • <strong className="df-g">+8%</strong> para você quando a carta
+                funciona — protegeu alguém e o atacante errou quem a jogou.
+              </p>
+              <p className="regras-poder-linha">
+                • <strong className="df-g">+5%</strong> para o atacante que
+                <strong> adivinha</strong> quem jogou a carta.
+              </p>
+              <p className="regras-poder-linha">
+                • <strong className="df-v">−%</strong> para o atacante quando o
+                feitiço volta contra ele (o mesmo desconto do poder que ele
+                tentou usar).
+              </p>
+              <p className="regras-poder-linha regras-poder-nota">
+                Tudo isso entra direto no ranking da semana. Nada aparece em
+                popup — só o número sobe rapidinho na tela de quem ganhou ou
+                perdeu desempenho.
               </p>
             </div>
             <button
@@ -9824,6 +10004,13 @@ function AguaTracker() {
               <span>Ataque <strong>supremo</strong> (saída 115%/140%)</span>
             </label>
             <button className="teste-btn" onClick={() => aplicarPoderTeste(tPoder, tAlvo || (dados.members[0] && dados.members[0].id))}>Aplicar poder</button>
+          </div>
+
+          <div className="teste-grupo">
+            <span className="teste-sub">🃏 Carta Anti-Seca</span>
+            <button className="teste-btn2" onClick={oferecerCartaTeste} title="Oferece a carta a quem você está vendo — some em 1h se não usar">Oferecer carta (p/ quem vejo)</button>
+            <button className="teste-btn2" onClick={() => jogarCartaTeste(tAlvo || (dados.members[0] && dados.members[0].id))} title="Quem você vê protege o Alvo já — depois troque 'Ver como' e ataque esse alvo">Jogar carta: proteger o Alvo</button>
+            <button className="teste-btn2" onClick={limparCartaTeste}>Limpar cartas</button>
           </div>
 
           <div className="teste-grupo">
