@@ -888,14 +888,16 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 /* fade em cima e embaixo, dentro da área da lista (não toca os outros elementos) */
 .carta-lista-wrap::before,
 .carta-lista-wrap::after {
-  content: ""; position: absolute; left: 0; right: 0; height: 16px;
+  content: ""; position: absolute; left: 0; right: 0;
   pointer-events: none; z-index: 2;
 }
-.carta-lista-wrap::before { top: 0; background: linear-gradient(rgba(92, 80, 158, 0.97), rgba(92, 80, 158, 0)); }
-.carta-lista-wrap::after { bottom: 0; background: linear-gradient(rgba(92, 80, 158, 0), rgba(92, 80, 158, 0.97)); }
+/* fade na cor do fundo da carta virada (rgb 92,80,158), opaco na ponta para
+   o card do fim ficar rente/escondido e não "passar" o fade */
+.carta-lista-wrap::before { top: 0; height: 18px; background: linear-gradient(rgb(92, 80, 158), rgba(92, 80, 158, 0)); }
+.carta-lista-wrap::after { bottom: 0; height: 22px; background: linear-gradient(rgba(92, 80, 158, 0), rgb(92, 80, 158)); }
 .carta-lista {
   height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
-  padding: 8px 3px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent;
+  padding: 8px 3px 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent;
 }
 .carta-lista::-webkit-scrollbar { width: 5px; }
 .carta-lista::-webkit-scrollbar-thumb { background: rgba(255,255,255,.35); border-radius: 3px; }
@@ -1956,7 +1958,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.63-adivinha-carta-rebote";
+const APP_VERSION = "2026-12-02.64-fade-rente";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
