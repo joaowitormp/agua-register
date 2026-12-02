@@ -355,7 +355,7 @@ body { margin: 0; }
   font-weight: 800; font-size: 20px; letter-spacing: -0.2px;
   padding: 7px 15px; border-radius: 999px; white-space: nowrap;
   background: #FFFFFF; box-shadow: 0 8px 22px rgba(11, 52, 70, 0.16);
-  animation: subir-sumir 1s ease-out forwards;
+  animation: subir-sumir 1s linear forwards;
 }
 .df-pos { color: #1E9E63; border: 1px solid #BEE7CF; }
 .df-neg { color: #D64545; border: 1px solid #F3C9C9; }
@@ -364,11 +364,13 @@ body { margin: 0; }
 .df-g { color: #1E9E63; }
 .df-v { color: #D64545; }
 .regras-poder-nota { margin-top: 8px; color: #4B7A8E; font-size: 12px; font-style: italic; }
+/* sobe em velocidade CONSTANTE (linear), sem desacelerar: translateY só nos
+   extremos 0%/100% e a opacidade cuida do surgir/sumir */
 @keyframes subir-sumir {
-  0%   { opacity: 0; transform: translateY(14px) scale(0.9); }
-  18%  { opacity: 1; transform: translateY(0) scale(1); }
-  70%  { opacity: 1; transform: translateY(-14px) scale(1); }
-  100% { opacity: 0; transform: translateY(-34px) scale(0.98); }
+  0%   { opacity: 0; transform: translateY(4px); }
+  12%  { opacity: 1; }
+  82%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-46px); }
 }
 /* área rolável: cabe ~3,5 notificações no tamanho padrão; o resto rola */
 .alertas-scroll {
@@ -782,8 +784,10 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   perspective: 1100px;
   transform: translateY(85%); /* só o topo (~15%) espia; sobe no hover/clique */
   transition: transform 0.4s cubic-bezier(0.25, 0.9, 0.3, 1);
+  /* ao tirar o mouse, ela espera 1s totalmente visível antes de descer */
+  transition-delay: 1s;
 }
-.carta-palco:hover, .carta-palco.erguida { transform: translateY(0); }
+.carta-palco:hover, .carta-palco.erguida { transform: translateY(0); transition-delay: 0s; }
 @media (max-width: 760px) {
   /* em telas estreitas, à direita para não sair da tela */
   .carta-palco { right: 16px; }
@@ -1848,7 +1852,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.57-carta-baralho";
+const APP_VERSION = "2026-12-02.58-carta-linger-linear";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
