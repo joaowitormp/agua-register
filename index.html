@@ -895,9 +895,12 @@ body.bastao-voando .bastao-rei { opacity: 0; }
    o card do fim ficar rente/escondido e não "passar" o fade */
 .carta-lista-wrap::before { top: 0; height: 18px; background: linear-gradient(rgb(92, 80, 158), rgba(92, 80, 158, 0)); }
 .carta-lista-wrap::after { bottom: 0; height: 22px; background: linear-gradient(rgba(92, 80, 158, 0), rgb(92, 80, 158)); }
+/* a área de rolagem fica ENTRE os fades (não os ultrapassa): começa no fim
+   do fade de cima e termina no início do fade de baixo */
 .carta-lista {
-  height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
-  padding: 8px 3px 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent;
+  position: absolute; left: 0; right: 0; top: 18px; bottom: 22px;
+  overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
+  padding: 0 3px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent;
 }
 .carta-lista::-webkit-scrollbar { width: 5px; }
 .carta-lista::-webkit-scrollbar-thumb { background: rgba(255,255,255,.35); border-radius: 3px; }
@@ -1958,7 +1961,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.64-fade-rente";
+const APP_VERSION = "2026-12-02.65-lista-entre-fades";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
