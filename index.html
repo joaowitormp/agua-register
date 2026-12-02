@@ -792,15 +792,17 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   /* em telas estreitas, à direita para não sair da tela */
   .carta-palco { right: 16px; }
 }
-/* X para cancelar a carta */
+/* X para cancelar a carta — sem preenchimento, só o glifo em baixo contraste */
 .carta-x {
-  position: absolute; top: 8px; right: 8px; z-index: 5;
-  width: 28px; height: 28px; border-radius: 50%; border: none; cursor: pointer;
-  background: rgba(74, 60, 150, 0.72); color: #fff; font-size: 18px; line-height: 1;
-  display: grid; place-items: center; box-shadow: 0 2px 6px rgba(40,36,60,.3);
-  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  position: absolute; top: 8px; right: 10px; z-index: 5;
+  width: 26px; height: 26px; border: none; cursor: pointer; padding: 0;
+  background: transparent; color: rgba(255, 255, 255, 0.5);
+  font-size: 22px; line-height: 1; font-weight: 400;
+  display: grid; place-items: center; box-shadow: none;
 }
-.carta-x:hover { background: rgba(60, 48, 128, 0.85); }
+.carta-x:hover { background: transparent; color: rgba(255, 255, 255, 0.85); }
+/* moldura SVG com recorte para o X */
+.carta-moldura-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .carta-x-confirma {
   position: absolute; inset: 0; z-index: 6; border-radius: 16px; cursor: default;
   background: rgba(45, 28, 86, 0.94); color: #F3EFFF;
@@ -851,10 +853,6 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   white-space: nowrap; z-index: 2; pointer-events: none;
 }
 /* moldura interna, estilo carta de baralho */
-.carta-moldura {
-  position: absolute; inset: 8px; border-radius: 10px;
-  border: 1.5px solid rgba(255, 255, 255, 0.34); pointer-events: none;
-}
 /* gotas nos 4 cantos (só no verso) */
 .carta-cantos .carta-gota-mini {
   position: absolute; width: 15px; height: 15px; fill: rgba(255, 255, 255, 0.6);
@@ -870,6 +868,38 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   border-radius: 11px; padding: 10px 18px; box-shadow: 0 2px 8px rgba(40, 32, 70, 0.3);
 }
 .carta-proteger:hover { background: #FFFFFF; }
+/* lista de pessoas DENTRO da carta (ao escolher quem proteger).
+   Fica na parte interna, longe da moldura, das gotas e do contador. */
+.carta-escolha {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; flex-direction: column;
+  padding: 28px 20px 40px;
+}
+.carta-escolha-tit {
+  flex: none; text-align: center; font-weight: 800; font-size: 12.5px;
+  color: #F2EFFF; margin-bottom: 8px;
+}
+.carta-lista-wrap { position: relative; flex: 1; min-height: 0; }
+/* fade em cima e embaixo, dentro da área da lista (não toca os outros elementos) */
+.carta-lista-wrap::before,
+.carta-lista-wrap::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 16px;
+  pointer-events: none; z-index: 2;
+}
+.carta-lista-wrap::before { top: 0; background: linear-gradient(rgba(92, 80, 158, 0.97), rgba(92, 80, 158, 0)); }
+.carta-lista-wrap::after { bottom: 0; background: linear-gradient(rgba(92, 80, 158, 0), rgba(92, 80, 158, 0.97)); }
+.carta-lista {
+  height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
+  padding: 8px 3px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent;
+}
+.carta-lista::-webkit-scrollbar { width: 5px; }
+.carta-lista::-webkit-scrollbar-thumb { background: rgba(255,255,255,.35); border-radius: 3px; }
+.carta-alvo {
+  flex: none; border: none; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
+  color: #F2EFFF; background: rgba(255, 255, 255, 0.12); border-radius: 9px;
+  padding: 10px 13px; text-align: left; transition: background 0.15s ease;
+}
+.carta-alvo:hover { background: rgba(255, 255, 255, 0.26); }
 /* ===== Modal de regras: guia visual em passos ===== */
 .carta-guia { display: flex; flex-direction: column; gap: 13px; margin: 6px 0 14px; }
 .carta-passo { display: flex; gap: 12px; align-items: flex-start; }
@@ -932,6 +962,32 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   background: #C0564A; padding: 11px;
 }
 .carta-descartar-sim:hover { background: #A8463B; }
+
+/* ===== Carta voando até o protegido + brilho de chegada ===== */
+.carta-voo { position: fixed; z-index: 95; width: 92px; height: 128px; pointer-events: none; will-change: transform, opacity; }
+.carta-voo-face {
+  width: 100%; height: 100%; border-radius: 12px;
+  background: linear-gradient(162deg, rgba(123, 99, 230, 0.92), rgba(94, 72, 200, 0.92));
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 8px 24px rgba(94, 72, 200, 0.5), 0 0 18px rgba(170, 140, 255, 0.65);
+}
+/* brilho roxo claro opaco + bordas roxas brilhosas, surge e some em 1s */
+.carta-chega-glow {
+  position: absolute; inset: 0; z-index: 8; border-radius: 16px; pointer-events: none;
+  background: rgba(190, 170, 255, 0.28);
+  box-shadow: 0 0 0 2px #9A7BF0, 0 0 22px 5px rgba(154, 123, 240, 0.85), inset 0 0 18px rgba(154, 123, 240, 0.4);
+  opacity: 0; animation: carta-chega 1s ease-out forwards;
+}
+@keyframes carta-chega {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carta-voo { transition: none !important; }
+  .carta-chega-glow { animation-duration: 0.3s; }
+}
 
 /* ===== Quebra da carta no card do protegido (Etapa 4) ===== */
 .carta-rompe-camada { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: visible; }
@@ -1871,7 +1927,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.59-carta-regras-toggle";
+const APP_VERSION = "2026-12-02.61-carta-lista-interna";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -3459,9 +3515,10 @@ function TempestadeCena({ membro, bebido, onBeber, onDesfazer, cartao, semCeu = 
 
 /* Carta Anti-Seca: aparece só para o sorteado, com contador de validade.
    O clique gira a carta 180º no eixo vertical, revelando o outro lado */
-function CartaAntiSeca({ expiraEm, virada, onVirar, onRecolher, onProteger, onDescartar }) {
+function CartaAntiSeca({ expiraEm, virada, onVirar, onRecolher, onEscolher, onDescartar, alvos = [] }) {
   const [agora, setAgora] = React.useState(Date.now());
   const [confirmX, setConfirmX] = React.useState(false);
+  const [escolhendo, setEscolhendo] = React.useState(false);
   /* ao tirar o mouse, depois de 1s de permanência + a descida (~0,4s), a
      carta volta para a frente — assim a próxima espiada mostra o lado inicial */
   const sairTimer = React.useRef(null);
@@ -3487,6 +3544,16 @@ function CartaAntiSeca({ expiraEm, virada, onVirar, onRecolher, onProteger, onDe
   const Gota = () => (
     <svg className="carta-gota-mini" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
+    </svg>
+  );
+  /* moldura estilo baralho com um RECORTE no canto superior direito, com
+     margem ao redor do X — a linha não passa nem atrás nem na frente dele */
+  const Moldura = () => (
+    <svg className="carta-moldura-svg" viewBox="0 0 215 301" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d="M18 8 L170 8 M207 44 L207 283 Q207 293 197 293 L18 293 Q8 293 8 283 L8 18 Q8 8 18 8"
+        fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" strokeLinecap="round"
+      />
     </svg>
   );
   return (
@@ -3517,30 +3584,53 @@ function CartaAntiSeca({ expiraEm, virada, onVirar, onRecolher, onProteger, onDe
       <div className={`carta-giro ${virada ? "virada" : ""}`}>
         {/* FRENTE: fechada, mais translúcida — clique para virar (alterna) */}
         <div className="carta-face carta-frente" onClick={() => onVirar && onVirar()}>
-          <span className="carta-moldura" aria-hidden="true" />
+          <Moldura />
           <span className="carta-conteudo carta-conteudo-frente">
             <strong>Carta Anti-Seca</strong>
             <span>Clique para virá-la.</span>
           </span>
           {contador("Abra em até")}
         </div>
-        {/* VERSO: aberta, mais opaca — clicar fora do botão desvira */}
-        <div className="carta-face carta-verso" onClick={() => onVirar && onVirar()}>
-          <span className="carta-moldura" aria-hidden="true" />
+        {/* VERSO: aberta, mais opaca. Mostra a explicação+botão ou, ao
+            escolher, a lista de pessoas dentro da própria carta. */}
+        <div
+          className="carta-face carta-verso"
+          onClick={() => { if (escolhendo) setEscolhendo(false); else onVirar && onVirar(); }}
+        >
+          <Moldura />
           <span className="carta-cantos" aria-hidden="true"><Gota /><Gota /><Gota /><Gota /></span>
-          <span className="carta-conteudo carta-conteudo-verso">
-            <span>
-              Escolha alguém, exceto você, para ficar imune ao próximo ataque.
-              Se o atacante esbarrar na carta, o efeito pode voltar contra ele
-              e o poder ficar com você.
+          {escolhendo ? (
+            <div className="carta-escolha" onClick={(e) => e.stopPropagation()}>
+              <span className="carta-escolha-tit">Quem você protege?</span>
+              <div className="carta-lista-wrap">
+                <div className="carta-lista">
+                  {alvos.map((a) => (
+                    <button
+                      key={a.id}
+                      className="carta-alvo"
+                      onClick={(e) => { e.stopPropagation(); onEscolher && onEscolher(a.id); }}
+                    >
+                      {a.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <span className="carta-conteudo carta-conteudo-verso">
+              <span>
+                Escolha alguém, exceto você, para ficar imune ao próximo ataque.
+                Se o atacante esbarrar na carta, o efeito pode voltar contra ele
+                e o poder ficar com você.
+              </span>
+              <button
+                className="carta-proteger"
+                onClick={(e) => { e.stopPropagation(); setEscolhendo(true); }}
+              >
+                Proteger alguém
+              </button>
             </span>
-            <button
-              className="carta-proteger"
-              onClick={(e) => { e.stopPropagation(); onProteger && onProteger(); }}
-            >
-              Proteger alguém
-            </button>
-          </span>
+          )}
           {contador("Use em até")}
         </div>
       </div>
@@ -4763,7 +4853,41 @@ function CartaRompe() {
   );
 }
 
-function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoSupremo = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false, quebrandoCarta = false, preAnim = null }) {
+/* Carta voando do canto até o card do protegido, acelerando (ease-in) e
+   encolhendo. Ao chegar, dispara o brilho roxo no card (via onChegou). */
+function CartaVoo({ de, paraId, onChegou }) {
+  const ref = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) { onChegou && onChegou(); return; }
+    const W = 92, H = 128;
+    let sx, sy;
+    if (de) { sx = de.x + de.w / 2; sy = de.y + de.h * 0.18; }
+    else { sx = window.innerWidth - 380; sy = window.innerHeight - 150; }
+    const alvo = document.getElementById("card-" + paraId);
+    let tx, ty;
+    if (alvo) { const r = alvo.getBoundingClientRect(); tx = r.left + r.width / 2; ty = r.top + r.height / 2; }
+    else { tx = window.innerWidth / 2; ty = window.innerHeight / 2; }
+    el.style.left = (sx - W / 2) + "px";
+    el.style.top = (sy - H / 2) + "px";
+    el.style.transform = "translate(0,0) rotate(0deg) scale(1)";
+    el.style.opacity = "1";
+    void el.offsetWidth; /* reflow para a transição valer */
+    const dx = tx - sx, dy = ty - sy;
+    el.style.transition = "transform 0.6s cubic-bezier(0.5,0,1,1), opacity 0.22s ease-in 0.42s";
+    el.style.transform = `translate(${dx}px, ${dy}px) rotate(14deg) scale(0.42)`;
+    el.style.opacity = "0";
+    const t = setTimeout(() => onChegou && onChegou(), 600);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="carta-voo" ref={ref} aria-hidden="true">
+      <div className="carta-voo-face" />
+    </div>
+  );
+}
+
+function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoSupremo = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false, quebrandoCarta = false, chegandoCarta = false, preAnim = null }) {
   const [confirmando, setConfirmando] = useState(false);
   const [avisoFechado, setAvisoFechado] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
@@ -4819,6 +4943,7 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
     >
       {rei && !noivo && <BastaoRei />}
       {quebrandoCarta && <CartaRompe />}
+      {chegandoCarta && <span className="carta-chega-glow" aria-hidden="true" />}
       {petrif && (
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
           <defs>
@@ -5606,6 +5731,8 @@ function AguaTracker() {
   const [flutuantes, setFlutuantes] = useState([]); // números de desempenho subindo na tela
   const [cartaQuebra, setCartaQuebra] = useState(null); // { id } do protegido cujo card mostra a quebra da carta
   const [cartaRisada, setCartaRisada] = useState(null); // { id } do autor da carta rindo quando esbarram nela
+  const [cartaVoo, setCartaVoo] = useState(null); // { paraId, de } carta voando até o protegido
+  const [cartaChega, setCartaChega] = useState(null); // { id } brilho roxo no card que recebeu a proteção
   const [preAnim, setPreAnim] = useState(null); // { id, poder } pré-animação do poder tocando no card
   const [tPoder, setTPoder] = useState("tormenta"); // ambiente de teste: poder selecionado
   const [tAlvo, setTAlvo] = useState(""); // ambiente de teste: alvo selecionado
@@ -7040,11 +7167,19 @@ function AguaTracker() {
       usada: false,
     };
     delete novo.cartaOferta;
+    /* captura de onde a carta parte (o cartão que espia no canto), antes de
+       a oferta sumir — a carta voa dali até o card do protegido */
+    let de = null;
+    try {
+      const el = document.querySelector(".carta-palco");
+      if (el) { const r = el.getBoundingClientRect(); de = { x: r.left, y: r.top, w: r.width, h: r.height }; }
+    } catch (e) {}
     persistir(novo);
-    setCartaAlvo(false);
+    setCartaAlvo(false);     /* some a lista de opções */
     setCartaVirada(false);
+    setCartaVoo({ paraId: protegidoId, de }); /* dispara o voo da carta */
     const nome = (dados.members.find((m) => m.id === protegidoId) || {}).name || "";
-    setToast(`🃏 Carta jogada em segredo para ${nome}. Ninguém precisa saber. 🤫`);
+    setToast(`Carta jogada em segredo para ${nome}.`);
     setTimeout(() => setToast(null), 5000);
   };
 
@@ -8700,6 +8835,7 @@ function AguaTracker() {
               onDesfazer={desfazer}
               onRemover={remover}
               quebrandoCarta={!!(cartaQuebra && cartaQuebra.id === m.id)}
+              chegandoCarta={!!(cartaChega && cartaChega.id === m.id)}
               preAnim={preAnim && preAnim.id === m.id ? preAnim.poder : null}
             />
           );
@@ -8979,10 +9115,26 @@ function AguaTracker() {
         <CartaAntiSeca
           expiraEm={Number(minhaCarta.at || 0) + 60 * 60 * 1000}
           virada={cartaVirada}
+          alvos={dados.members
+            .filter((m) => !meusMembros.some((x) => x.id === m.id))
+            .map((m) => ({ id: m.id, name: m.name }))}
           onVirar={() => setCartaVirada((v) => !v)}
           onRecolher={() => setCartaVirada(false)}
-          onProteger={() => setCartaAlvo(true)}
+          onEscolher={(id) => { setCartaVirada(false); setTimeout(() => jogarCarta(id), 520); }}
           onDescartar={descartarCarta}
+        />
+      )}
+
+      {cartaVoo && (
+        <CartaVoo
+          de={cartaVoo.de}
+          paraId={cartaVoo.paraId}
+          onChegou={() => {
+            const id = cartaVoo.paraId;
+            setCartaVoo(null);
+            setCartaChega({ id });
+            setTimeout(() => setCartaChega((c) => (c && c.id === id ? null : c)), 1000);
+          }}
         />
       )}
 
@@ -9039,8 +9191,7 @@ function AguaTracker() {
               </div>
             </div>
             <p className="regras-poder-nota">
-              Quem bateu <b>100% da meta</b> não sofre o efeito de volta. Tudo
-              entra no ranking da semana, sem popup — só o número sobe na tela.
+              Quem bateu <b>100% da meta</b> não sofre o efeito de volta.
             </p>
             <button
               className="beber fechar-modal"
