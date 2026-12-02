@@ -824,19 +824,48 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   font-family: inherit; line-height: 1.5;
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
 }
+/* FRENTE: fechada — bem translúcida e roxo pouco intenso (vê o fundo) */
 .carta-frente {
-  background: rgba(110, 90, 198, 0.60); color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.28); font-size: 13.5px;
-  opacity: 1;
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  background: rgba(126, 118, 176, 0.36); color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.30); font-size: 13.5px;
+  opacity: 1; align-items: center; text-align: center;
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  text-shadow: 0 1px 3px rgba(40, 32, 70, 0.45);
 }
 .carta-frente .carta-conteudo span { color: #F2EFFC; }
+/* VERSO: aberta — bem mais opaca */
 .carta-verso {
-  background: rgba(96, 78, 184, 0.64); color: #F6F3FF;
-  border: 1px solid rgba(255, 255, 255, 0.26); font-size: 12.5px;
-  transform: rotateY(180deg);
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  background: rgba(92, 80, 158, 0.92); color: #F6F3FF;
+  border: 1px solid rgba(255, 255, 255, 0.24); font-size: 12.5px;
+  transform: rotateY(180deg); padding: 20px 20px 34px;
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
 }
+/* "Silêncio" fora da carta, acima, texto escuro */
+.carta-rotulo-fora {
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -132%);
+  color: #0B3446; font-weight: 800; font-size: 15px; letter-spacing: 0.2px;
+  white-space: nowrap; z-index: 2; pointer-events: none;
+}
+/* moldura interna, estilo carta de baralho */
+.carta-moldura {
+  position: absolute; inset: 8px; border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.34); pointer-events: none;
+}
+/* gotas nos 4 cantos (só no verso) */
+.carta-cantos .carta-gota-mini {
+  position: absolute; width: 15px; height: 15px; fill: rgba(255, 255, 255, 0.6);
+}
+.carta-cantos .carta-gota-mini:nth-child(1) { top: 14px; left: 14px; }
+.carta-cantos .carta-gota-mini:nth-child(2) { top: 14px; right: 14px; }
+.carta-cantos .carta-gota-mini:nth-child(3) { bottom: 16px; left: 14px; }
+.carta-cantos .carta-gota-mini:nth-child(4) { bottom: 16px; right: 14px; }
+.carta-conteudo-verso { gap: 14px; padding: 0 6px; }
+.carta-proteger {
+  align-self: center; border: none; cursor: pointer; font: inherit;
+  font-size: 13px; font-weight: 800; color: #4A3F78; background: #F3EFFF;
+  border-radius: 11px; padding: 10px 18px; box-shadow: 0 2px 8px rgba(40, 32, 70, 0.3);
+}
+.carta-proteger:hover { background: #FFFFFF; }
 .carta-verso .carta-conteudo strong { color: #FFFFFF; }
 /* gota opaca ao fundo da carta fechada */
 .carta-gota {
@@ -850,7 +879,7 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 .carta-conteudo strong { font-size: 15px; }
 .carta-cta { color: #FDE9A6; font-weight: 700; margin-top: 2px; }
 .carta-contador {
-  position: absolute; left: 15px; right: 15px; bottom: 12px;
+  position: absolute; left: 36px; right: 36px; bottom: 12px; text-align: center;
   font-size: 11.5px; letter-spacing: 0.2px; opacity: 0.85;
   font-variant-numeric: tabular-nums;
 }
@@ -1819,7 +1848,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.56-carta-translucida";
+const APP_VERSION = "2026-12-02.57-carta-baralho";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -3407,7 +3436,7 @@ function TempestadeCena({ membro, bebido, onBeber, onDesfazer, cartao, semCeu = 
 
 /* Carta Anti-Seca: aparece só para o sorteado, com contador de validade.
    O clique gira a carta 180º no eixo vertical, revelando o outro lado */
-function CartaAntiSeca({ expiraEm, virada, onVirar, onDescartar }) {
+function CartaAntiSeca({ expiraEm, virada, onVirar, onProteger, onDescartar }) {
   const [agora, setAgora] = React.useState(Date.now());
   const [confirmX, setConfirmX] = React.useState(false);
   const [erguida, setErguida] = React.useState(false);
@@ -3418,15 +3447,20 @@ function CartaAntiSeca({ expiraEm, virada, onVirar, onDescartar }) {
   const resta = Math.max(0, expiraEm - agora);
   const mm = String(Math.floor(resta / 60000)).padStart(2, "0");
   const ss = String(Math.floor((resta % 60000) / 1000)).padStart(2, "0");
-  /* cada face tem seu próprio rótulo: fechada convida a abrir,
-     virada cobra o uso */
   const contador = (rotulo) => (
     <span className="carta-contador">
       {rotulo}: {mm}:{ss}
     </span>
   );
+  const Gota = () => (
+    <svg className="carta-gota-mini" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
+    </svg>
+  );
   return (
-    <div className={`carta-palco ${erguida ? "erguida" : ""}`} onClick={() => { setErguida(true); onVirar(); }}>
+    <div className={`carta-palco ${erguida ? "erguida" : ""} ${virada ? "carta-aberta" : ""}`}>
+      {/* "Silêncio" fica FORA da carta, acima, em texto escuro (só na frente) */}
+      {!virada && <span className="carta-rotulo-fora">Silêncio…</span>}
       <button
         className="carta-x"
         title="Cancelar a carta"
@@ -3445,28 +3479,31 @@ function CartaAntiSeca({ expiraEm, virada, onVirar, onDescartar }) {
         </div>
       )}
       <div className={`carta-giro ${virada ? "virada" : ""}`}>
-        <div className="carta-face carta-frente">
-          <svg className="carta-gota" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
-          </svg>
-          <span className="carta-conteudo">
-            <strong>🤫 Silêncio…</strong>
-            <span>Algo chegou só para você. Vire a carta.</span>
+        {/* FRENTE: fechada, mais translúcida — clique para virar */}
+        <div className="carta-face carta-frente" onClick={() => { setErguida(true); onVirar && onVirar(); }}>
+          <span className="carta-moldura" aria-hidden="true" />
+          <span className="carta-conteudo carta-conteudo-frente">
+            <strong>Carta Anti-Seca</strong>
+            <span>Clique para virá-la.</span>
           </span>
           {contador("Abra em até")}
         </div>
+        {/* VERSO: aberta, mais opaca — gotas nos 4 cantos + botão */}
         <div className="carta-face carta-verso">
-          <span className="carta-conteudo">
-            <strong>🃏 Carta Anti-Seca</strong>
+          <span className="carta-moldura" aria-hidden="true" />
+          <span className="carta-cantos" aria-hidden="true"><Gota /><Gota /><Gota /><Gota /></span>
+          <span className="carta-conteudo carta-conteudo-verso">
             <span>
-              Escolha alguém (menos você) para ficar imune ao próximo cacto,
-              deserto ou soterramento.
+              Escolha alguém, exceto você, para ficar imune ao próximo ataque.
+              Se o atacante esbarrar na carta, o efeito pode voltar contra ele
+              e o poder ficar com você.
             </span>
-            <span>
-              Se o atacante esbarrar nessa proteção, o feitiço pode voltar
-              contra ele — e o poder fica com você.
-            </span>
-            <span className="carta-cta">Escolher quem proteger →</span>
+            <button
+              className="carta-proteger"
+              onClick={(e) => { e.stopPropagation(); onProteger && onProteger(); }}
+            >
+              Proteger alguém
+            </button>
           </span>
           {contador("Use em até")}
         </div>
@@ -8906,7 +8943,8 @@ function AguaTracker() {
         <CartaAntiSeca
           expiraEm={Number(minhaCarta.at || 0) + 60 * 60 * 1000}
           virada={cartaVirada}
-          onVirar={() => (cartaVirada ? setCartaAlvo(true) : setCartaVirada(true))}
+          onVirar={() => setCartaVirada(true)}
+          onProteger={() => setCartaAlvo(true)}
           onDescartar={descartarCarta}
         />
       )}
