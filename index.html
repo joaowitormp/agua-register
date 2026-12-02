@@ -824,10 +824,11 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
 }
 .carta-frente {
-  background: #C7B6EF; color: #3C2F6B;
-  border: 1px solid #A88FE2; font-size: 13.5px;
+  background: #6E57CE; color: #FFFFFF;
+  border: 1px solid #4E3BA6; font-size: 13.5px;
   opacity: 1;
 }
+.carta-frente .carta-conteudo span { color: #EDE7FB; }
 .carta-verso {
   background: linear-gradient(162deg, #7B63E6, #5E48C8); color: #F3EFFF;
   border: 1px solid #5A46B0; font-size: 12.5px;
@@ -837,7 +838,7 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 /* gota opaca ao fundo da carta fechada */
 .carta-gota {
   position: absolute; right: -18px; bottom: -14px; width: 150px; height: 150px;
-  fill: rgba(94, 72, 200, 0.12); pointer-events: none;
+  fill: rgba(255, 255, 255, 0.16); pointer-events: none;
 }
 .carta-conteudo {
   display: flex; flex-direction: column; gap: 8px; width: 100%;
@@ -1518,6 +1519,18 @@ canvas.prem-cacos { position: fixed; inset: 0; z-index: 15; pointer-events: none
 
 
 .garrafa-olhos { position: relative; display: inline-flex; }
+/* ===== Pré-animação: Cactificação (~0,7s) =====
+   O cacto brota de baixo para cima e a garrafa cresce e diminui num pulso. */
+.garrafa-olhos.pre-cacto { transform-origin: bottom center; animation: pre-cacto 0.7s cubic-bezier(.34,.9,.4,1) both; }
+@keyframes pre-cacto {
+  0%   { transform: scaleY(0.12) scaleX(0.62); opacity: 0.45; }
+  40%  { transform: scaleY(1.14) scaleX(1.06); opacity: 1; }
+  68%  { transform: scaleY(0.95) scaleX(1.00); }
+  100% { transform: scaleY(1) scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .garrafa-olhos.pre-cacto { animation-duration: 0.01s; }
+}
 .olhos-garrafa { position: absolute; transform: translate(-50%,-50%); pointer-events: none; z-index: 4; }
 .olhos-garrafa svg { width: 100%; height: auto; display: block; overflow: visible; }
 
@@ -1803,7 +1816,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.53-carta-risada";
+const APP_VERSION = "2026-12-02.54-preanim-cacto";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -4674,7 +4687,7 @@ function CartaRompe() {
   );
 }
 
-function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoSupremo = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false, quebrandoCarta = false }) {
+function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoSupremo = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false, quebrandoCarta = false, preAnim = null }) {
   const [confirmando, setConfirmando] = useState(false);
   const [avisoFechado, setAvisoFechado] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
@@ -4873,7 +4886,7 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
             aria-label={`Registrar uma garrafa de ${fmt(membro.bottleMl)} para ${membro.name}`}
           >
             {noivo ? <GarrafaNoivo /> : (
-              <span className="garrafa-olhos">
+              <span className={`garrafa-olhos ${preAnim ? "pre-" + preAnim : ""}`}>
                 {cactificado ? <Cacto /> : <GarrafaSel id={garrafaId} pct={pct} />}
                 {expr && <OlhosGarrafa tipo={cactificado ? "cacto" : garrafaId} expr={expr} tremor={tremorOlhos} uid={membro.id} />}
               </span>
@@ -4883,7 +4896,7 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
         ) : (
           <div className="garrafa-fixa" title="Somente quem criou esta garrafa pode registrar">
             {noivo ? <GarrafaNoivo /> : (
-              <span className="garrafa-olhos">
+              <span className={`garrafa-olhos ${preAnim ? "pre-" + preAnim : ""}`}>
                 {cactificado ? <Cacto /> : <GarrafaSel id={garrafaId} pct={pct} />}
                 {expr && <OlhosGarrafa tipo={cactificado ? "cacto" : garrafaId} expr={expr} tremor={tremorOlhos} uid={membro.id} />}
               </span>
@@ -5517,6 +5530,7 @@ function AguaTracker() {
   const [flutuantes, setFlutuantes] = useState([]); // números de desempenho subindo na tela
   const [cartaQuebra, setCartaQuebra] = useState(null); // { id } do protegido cujo card mostra a quebra da carta
   const [cartaRisada, setCartaRisada] = useState(null); // { id } do autor da carta rindo quando esbarram nela
+  const [preAnim, setPreAnim] = useState(null); // { id, poder } pré-animação do poder tocando no card
   const [tPoder, setTPoder] = useState("tormenta"); // ambiente de teste: poder selecionado
   const [tAlvo, setTAlvo] = useState(""); // ambiente de teste: alvo selecionado
   const [tSupremo, setTSupremo] = useState(false); // ambiente de teste: aplicar como poder CARREGADO (supremo)
@@ -6721,6 +6735,7 @@ function AguaTracker() {
       novo.efeitos[alvoId][poderId].limpo = false;
     }
     persistir(novo);
+    tocarPreAnim(alvoId, poderId); /* pré-animação do poder no card */
     const alvoM = dados.members.find((m) => m.id === alvoId);
     const pod = PODERES.find((p) => p.id === poderId);
     setToast(`🧪 ${pod ? pod.nome : poderId}${tSupremo ? " (supremo)" : ""} aplicado em ${alvoM ? alvoM.name : "alvo"}.`);
@@ -6821,6 +6836,19 @@ function AguaTracker() {
     setTimeout(
       () => setCartaRisada((c) => (c && c.id === autorId ? null : c)),
       6000
+    );
+  };
+
+  /* Pré-animação de cada poder tocando no card do alvo. Dispara ao aplicar
+     (tela de quem lança) e no ambiente de teste. Durações: cacto 0,7s,
+     deserto 1,5s, soterramento (id tempestade) 4s, tempestade (id tormenta) 2,5s. */
+  const DUR_PREANIM = { cacto: 700, deserto: 1500, tempestade: 4000, tormenta: 2500 };
+  const tocarPreAnim = (membroId, poderId) => {
+    if (!membroId || !DUR_PREANIM[poderId]) return;
+    setPreAnim({ id: membroId, poder: poderId });
+    setTimeout(
+      () => setPreAnim((p) => (p && p.id === membroId && p.poder === poderId ? null : p)),
+      DUR_PREANIM[poderId] + 100
     );
   };
 
@@ -7254,6 +7282,7 @@ function AguaTracker() {
       setToast(avisos[poderId]);
     }
     persistir(novo);
+    tocarPreAnim(alvo.id, poderId); /* pré-animação do poder no card do alvo */
     setTimeout(() => setToast(null), 4000);
     setPoderAberto(null);
   };
@@ -8595,6 +8624,7 @@ function AguaTracker() {
               onDesfazer={desfazer}
               onRemover={remover}
               quebrandoCarta={!!(cartaQuebra && cartaQuebra.id === m.id)}
+              preAnim={preAnim && preAnim.id === m.id ? preAnim.poder : null}
             />
           );
         })}
