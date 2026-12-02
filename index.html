@@ -780,7 +780,7 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   position: fixed; right: 332px; bottom: 20px; z-index: 60;
   width: 215px; height: 301px; cursor: pointer;
   perspective: 1100px;
-  transform: translateY(78%); /* só o topo (~25%) espia; sobe no hover/clique */
+  transform: translateY(85%); /* só o topo (~15%) espia; sobe no hover/clique */
   transition: transform 0.4s cubic-bezier(0.25, 0.9, 0.3, 1);
 }
 .carta-palco:hover, .carta-palco.erguida { transform: translateY(0); }
@@ -824,8 +824,8 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
 }
 .carta-frente {
-  background: #DED5F6; color: #4E3F7E;
-  border: 1px solid #C3B6EF; font-size: 13.5px;
+  background: #C7B6EF; color: #3C2F6B;
+  border: 1px solid #A88FE2; font-size: 13.5px;
   opacity: 1;
 }
 .carta-verso {
@@ -1803,7 +1803,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.52-carta-quebra-teste";
+const APP_VERSION = "2026-12-02.53-carta-risada";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -5516,6 +5516,7 @@ function AguaTracker() {
   const [popupSupremo, setPopupSupremo] = useState(false); // popup de chegada ao Nível Supremo
   const [flutuantes, setFlutuantes] = useState([]); // números de desempenho subindo na tela
   const [cartaQuebra, setCartaQuebra] = useState(null); // { id } do protegido cujo card mostra a quebra da carta
+  const [cartaRisada, setCartaRisada] = useState(null); // { id } do autor da carta rindo quando esbarram nela
   const [tPoder, setTPoder] = useState("tormenta"); // ambiente de teste: poder selecionado
   const [tAlvo, setTAlvo] = useState(""); // ambiente de teste: alvo selecionado
   const [tSupremo, setTSupremo] = useState(false); // ambiente de teste: aplicar como poder CARREGADO (supremo)
@@ -6624,6 +6625,8 @@ function AguaTracker() {
        reaparecia a cada abertura muito tempo depois do uso ---- */
     const usouT = usouPoderQuando(m);
     if (usouT > 0 && now - usouT < 20 * 60 * 1000 && now - aberturaRef.current < 20 * 1000) { key = "zoacao"; tremor = false; }
+    /* autor da carta ri quando alguém esbarra nela (Etapa 5) */
+    if (cartaRisada && cartaRisada.id === m.id) { key = "zoacao"; tremor = false; }
     return { key, tremor };
   };
 
@@ -6707,6 +6710,7 @@ function AguaTracker() {
       ["cacto", "deserto", "tempestade", "tormenta"].includes(poderId)
     ) {
       setAdivinhacao({ poderId, alvo: alvoCarta, carta: cartaF });
+      rirCarta(cartaF.porId); /* o autor da carta ri do esbarrão */
       return;
     }
     const novo = structuredClone(dados);
@@ -6807,6 +6811,16 @@ function AguaTracker() {
     setTimeout(
       () => setCartaQuebra((c) => (c && c.id === protegidoId ? null : c)),
       1300
+    );
+  };
+
+  /* Olhar de risada do autor da carta quando alguém esbarra nela (~6s) */
+  const rirCarta = (autorId) => {
+    if (!autorId) return;
+    setCartaRisada({ id: autorId });
+    setTimeout(
+      () => setCartaRisada((c) => (c && c.id === autorId ? null : c)),
+      6000
     );
   };
 
@@ -7171,6 +7185,7 @@ function AguaTracker() {
     if (cartaFresca && !cartaEhMinha) {
       if (cartaFresca.paraId === alvo.id) {
         setAdivinhacao({ poderId, alvo, carta: cartaFresca, base });
+        rirCarta(cartaFresca.porId); /* o autor da carta ri do esbarrão */
         setPoderAberto(null);
         return;
       }
