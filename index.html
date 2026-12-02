@@ -792,15 +792,19 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   /* em telas estreitas, à direita para não sair da tela */
   .carta-palco { right: 16px; }
 }
-/* X para cancelar a carta — sem preenchimento, só o glifo em baixo contraste */
+/* X para cancelar a carta — sem preenchimento, só o glifo; fica DENTRO da
+   face, então vira junto com a carta. Cor um pouco mais forte que o fundo. */
 .carta-x {
-  position: absolute; top: 8px; right: 10px; z-index: 5;
-  width: 26px; height: 26px; border: none; cursor: pointer; padding: 0;
-  background: transparent; color: rgba(255, 255, 255, 0.5);
+  position: absolute; top: 7px; right: 9px; z-index: 5;
+  width: 24px; height: 24px; border: none; cursor: pointer; padding: 0;
+  background: transparent !important; color: rgba(255, 255, 255, 0.72);
   font-size: 22px; line-height: 1; font-weight: 400;
-  display: grid; place-items: center; box-shadow: none;
+  display: grid; place-items: center; box-shadow: none; backdrop-filter: none;
 }
-.carta-x:hover { background: transparent; color: rgba(255, 255, 255, 0.85); }
+.carta-x:hover { background: transparent !important; color: rgba(255, 255, 255, 0.95); }
+/* "Silêncio" reaparece com fade quando a carta volta a ficar escondida */
+.carta-rotulo-fora { animation: fade-silencio 0.45s ease both; }
+@keyframes fade-silencio { from { opacity: 0; } to { opacity: 1; } }
 /* moldura SVG com recorte para o X */
 .carta-moldura-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .carta-x-confirma {
@@ -1927,7 +1931,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.61-carta-lista-interna";
+const APP_VERSION = "2026-12-02.62-carta-x-silencio";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -3519,14 +3523,20 @@ function CartaAntiSeca({ expiraEm, virada, onVirar, onRecolher, onEscolher, onDe
   const [agora, setAgora] = React.useState(Date.now());
   const [confirmX, setConfirmX] = React.useState(false);
   const [escolhendo, setEscolhendo] = React.useState(false);
+  const [pairado, setPairado] = React.useState(false); // mouse sobre a carta (levantada)
   /* ao tirar o mouse, depois de 1s de permanência + a descida (~0,4s), a
      carta volta para a frente — assim a próxima espiada mostra o lado inicial */
   const sairTimer = React.useRef(null);
-  const aoEntrar = () => { if (sairTimer.current) { clearTimeout(sairTimer.current); sairTimer.current = null; } };
+  const aoEntrar = () => {
+    if (sairTimer.current) { clearTimeout(sairTimer.current); sairTimer.current = null; }
+    setPairado(true); /* carta levantada → "Silêncio" some */
+  };
   const aoSair = () => {
     if (confirmX) return;
     if (sairTimer.current) clearTimeout(sairTimer.current);
-    sairTimer.current = setTimeout(() => { onRecolher && onRecolher(); }, 1600);
+    /* ao fim da permanência + descida, a carta volta a ficar escondida e o
+       "Silêncio" reaparece (com fade) */
+    sairTimer.current = setTimeout(() => { onRecolher && onRecolher(); setPairado(false); }, 1600);
   };
   React.useEffect(() => () => { if (sairTimer.current) clearTimeout(sairTimer.current); }, []);
   React.useEffect(() => {
@@ -3562,16 +3572,9 @@ function CartaAntiSeca({ expiraEm, virada, onVirar, onRecolher, onEscolher, onDe
       onMouseEnter={aoEntrar}
       onMouseLeave={aoSair}
     >
-      {/* "Silêncio" fica FORA da carta, acima, em texto escuro (só na frente) */}
-      {!virada && <span className="carta-rotulo-fora">Silêncio…</span>}
-      <button
-        className="carta-x"
-        title="Cancelar a carta"
-        aria-label="Cancelar a carta"
-        onClick={(e) => { e.stopPropagation(); setConfirmX(true); }}
-      >
-        ×
-      </button>
+      {/* "Silêncio" fica FORA da carta, acima — só quando ela está escondida
+          (não levantada) e fechada. Reaparece com fade ao voltar a esconder. */}
+      {!virada && !pairado && <span className="carta-rotulo-fora">Silêncio…</span>}
       {confirmX && (
         <div className="carta-x-confirma" onClick={(e) => e.stopPropagation()}>
           <p>Cancelar esta carta?<br /><span>Você abre mão da proteção, e mais tarde ela aparece para outra pessoa.</span></p>
@@ -3585,6 +3588,8 @@ function CartaAntiSeca({ expiraEm, virada, onVirar, onRecolher, onEscolher, onDe
         {/* FRENTE: fechada, mais translúcida — clique para virar (alterna) */}
         <div className="carta-face carta-frente" onClick={() => onVirar && onVirar()}>
           <Moldura />
+          <button className="carta-x" title="Cancelar a carta" aria-label="Cancelar a carta"
+            onClick={(e) => { e.stopPropagation(); setConfirmX(true); }}>×</button>
           <span className="carta-conteudo carta-conteudo-frente">
             <strong>Carta Anti-Seca</strong>
             <span>Clique para virá-la.</span>
@@ -3598,6 +3603,8 @@ function CartaAntiSeca({ expiraEm, virada, onVirar, onRecolher, onEscolher, onDe
           onClick={() => { if (escolhendo) setEscolhendo(false); else onVirar && onVirar(); }}
         >
           <Moldura />
+          <button className="carta-x" title="Cancelar a carta" aria-label="Cancelar a carta"
+            onClick={(e) => { e.stopPropagation(); setConfirmX(true); }}>×</button>
           <span className="carta-cantos" aria-hidden="true"><Gota /><Gota /><Gota /><Gota /></span>
           {escolhendo ? (
             <div className="carta-escolha" onClick={(e) => e.stopPropagation()}>
