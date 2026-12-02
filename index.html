@@ -861,10 +861,11 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 .carta-cantos .carta-gota-mini {
   position: absolute; width: 15px; height: 15px; fill: rgba(255, 255, 255, 0.6);
 }
+/* 3 gotas: topo-esquerdo, base-esquerda, base-direita (a do topo-direito sai
+   para não conflitar com o X) */
 .carta-cantos .carta-gota-mini:nth-child(1) { top: 14px; left: 14px; }
-.carta-cantos .carta-gota-mini:nth-child(2) { top: 14px; right: 14px; }
-.carta-cantos .carta-gota-mini:nth-child(3) { bottom: 16px; left: 14px; }
-.carta-cantos .carta-gota-mini:nth-child(4) { bottom: 16px; right: 14px; }
+.carta-cantos .carta-gota-mini:nth-child(2) { bottom: 16px; left: 14px; }
+.carta-cantos .carta-gota-mini:nth-child(3) { bottom: 16px; right: 14px; }
 .carta-conteudo-verso { gap: 14px; padding: 0 6px; }
 .carta-proteger {
   align-self: center; border: none; cursor: pointer; font: inherit;
@@ -904,6 +905,30 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   padding: 10px 13px; text-align: left; transition: background 0.15s ease;
 }
 .carta-alvo:hover { background: rgba(255, 255, 255, 0.26); }
+/* ===== Carta de adivinhação do atacante (sobe de baixo para cima) ===== */
+.carta-sobe {
+  position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 125%);
+  z-index: 92; width: 252px; height: 332px;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.carta-sobe.entrou { transform: translate(-50%, 0); }
+.carta-adivinha-card {
+  position: relative; width: 100%; height: 100%; box-sizing: border-box;
+  border-radius: 16px; overflow: hidden;
+  background: rgba(92, 80, 158, 0.95); border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 16px 42px rgba(45, 28, 86, 0.45);
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  color: #F6F3FF;
+}
+.carta-cantos-adiv .carta-gota-mini:nth-child(1) { top: 14px; left: 14px; }
+.carta-cantos-adiv .carta-gota-mini:nth-child(2) { top: 14px; right: 14px; }
+.carta-cantos-adiv .carta-gota-mini:nth-child(3) { bottom: 14px; left: 14px; }
+.carta-cantos-adiv .carta-gota-mini:nth-child(4) { bottom: 14px; right: 14px; }
+.carta-escolha-sub {
+  display: block; text-align: center; font-size: 11.5px; color: #DCD6F0;
+  line-height: 1.4; margin-bottom: 8px;
+}
+@media (prefers-reduced-motion: reduce) { .carta-sobe { transition-duration: 0.01s; } }
 /* ===== Modal de regras: guia visual em passos ===== */
 .carta-guia { display: flex; flex-direction: column; gap: 13px; margin: 6px 0 14px; }
 .carta-passo { display: flex; gap: 12px; align-items: flex-start; }
@@ -1931,7 +1956,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.62-carta-x-silencio";
+const APP_VERSION = "2026-12-02.63-adivinha-carta-rebote";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -3605,7 +3630,7 @@ function CartaAntiSeca({ expiraEm, virada, onVirar, onRecolher, onEscolher, onDe
           <Moldura />
           <button className="carta-x" title="Cancelar a carta" aria-label="Cancelar a carta"
             onClick={(e) => { e.stopPropagation(); setConfirmX(true); }}>×</button>
-          <span className="carta-cantos" aria-hidden="true"><Gota /><Gota /><Gota /><Gota /></span>
+          <span className="carta-cantos" aria-hidden="true"><Gota /><Gota /><Gota /></span>
           {escolhendo ? (
             <div className="carta-escolha" onClick={(e) => e.stopPropagation()}>
               <span className="carta-escolha-tit">Quem você protege?</span>
@@ -4890,6 +4915,44 @@ function CartaVoo({ de, paraId, onChegou }) {
   return (
     <div className="carta-voo" ref={ref} aria-hidden="true">
       <div className="carta-voo-face" />
+    </div>
+  );
+}
+
+/* Carta de adivinhação do atacante: sobe de baixo para cima na identidade da
+   carta, com a lista de pessoas para o palpite de quem jogou a carta. */
+function CartaAdivinhacao({ poderId, alvoNome, candidatos, onPalpite }) {
+  const [entrou, setEntrou] = React.useState(false);
+  React.useEffect(() => {
+    const id = requestAnimationFrame(() => setEntrou(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const Gota = () => (
+    <svg className="carta-gota-mini" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
+    </svg>
+  );
+  return (
+    <div className={`carta-sobe ${entrou ? "entrou" : ""}`} role="dialog" aria-label="Adivinhe quem jogou a carta">
+      <div className="carta-adivinha-card">
+        <svg className="carta-moldura-svg" viewBox="0 0 215 330" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="8" y="8" width="199" height="314" rx="10" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
+        </svg>
+        <span className="carta-cantos carta-cantos-adiv" aria-hidden="true"><Gota /><Gota /><Gota /><Gota /></span>
+        <div className="carta-escolha">
+          <span className="carta-escolha-tit">Feitiço travado na carta!</span>
+          <span className="carta-escolha-sub">{alvoNome} estava protegido. Adivinhe quem a jogou.</span>
+          <div className="carta-lista-wrap">
+            <div className="carta-lista">
+              {candidatos.map((c) => (
+                <button key={c.id} className="carta-alvo" onClick={() => onPalpite(c.id)}>
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -7077,8 +7140,6 @@ function AguaTracker() {
     const acertou = palpiteId === carta.porId;
 
     const nomePoder = (PODERES.find((p) => p.id === poderId) || {}).nome || "o feitiço";
-    /* a carta do protegido se rompe — animação no card dele (Etapa 4) */
-    romperCarta(alvo.id);
     novo.nudges = (novo.nudges || []).filter((n) => agora - n.at < 2 * 60 * 60 * 1000);
     const avisarProtetor = (frase) => {
       if (!carta.porId) return;
@@ -7092,6 +7153,8 @@ function AguaTracker() {
     };
 
     if (acertou) {
+      /* acertou o palpite: a carta do protegido se desfaz (animação) */
+      romperCarta(alvo.id);
       /* desmascarou o protetor: a vítima e o protetor pagam o pato */
       aplicarEfeito(novo, alvo.id, poderId, meuNome, agora);
       if (protetor) aplicarEfeito(novo, protetor.id, poderId, meuNome, agora);
@@ -7117,15 +7180,12 @@ function AguaTracker() {
       });
       setToast(`🃏 Você acertou! ${alvo.name} e ${protetor ? protetor.name : "o protetor"} pagaram o preço.`);
     } else {
-      /* errou: o feitiço vira contra o atacante e o poder muda de mãos */
+      /* errou: o feitiço vira contra o atacante e o poder muda de mãos.
+         O efeito NÃO cai agora — a carta voa do protegido até o card do
+         atacante e, ao chegar (com o brilho roxo), o poder é aplicado. */
       const c = (novo.intake[dia] && novo.intake[dia][eu && eu.id]) || 0;
       const e = (novo.extras && novo.extras[dia] && novo.extras[dia][eu && eu.id]) || 0;
       const metaBatida = eu && eu.goalMl > 0 && c * eu.bottleMl + e >= eu.goalMl;
-      if (eu && !metaBatida) {
-        aplicarEfeito(novo, eu.id, poderId, `${nomeCarta}`, agora);
-        /* o feitiço voltou contra mim: mostra o desconto na minha tela */
-        mostrarDesempenho(penalidadeEfetiva(poderId, eu.goalMl), "neg");
-      }
       if (carta.porId) {
         if (!novo.roubos) novo.roubos = {};
         novo.roubos[carta.porId] = { poder: poderId, deId: eu ? eu.id : null, dia };
@@ -7153,9 +7213,21 @@ function AguaTracker() {
       });
       setToast(
         metaBatida
-          ? "🃏 Errou o palpite! A meta batida te salvou do efeito — mas o poder mudou de mãos."
-          : "🃏 Errou o palpite! O feitiço voltou contra você e o poder mudou de mãos."
+          ? "Errou o palpite! A meta batida te salvou do efeito — mas o poder mudou de mãos."
+          : "Errou o palpite! O feitiço voltou contra você e o poder mudou de mãos."
       );
+      /* a carta sai do protegido e voa até o card do atacante; ao chegar,
+         acende o brilho roxo e o poder é aplicado (ao mesmo tempo) */
+      let de = null;
+      try {
+        const el = document.getElementById("card-" + alvo.id);
+        if (el) { const r = el.getBoundingClientRect(); de = { x: r.left, y: r.top, w: r.width, h: r.height }; }
+      } catch (err) {}
+      setCartaVoo({
+        paraId: eu ? eu.id : alvo.id,
+        de,
+        aplicar: (eu && !metaBatida) ? { membroId: eu.id, poderId, autorNome: nomeCarta } : null,
+      });
     }
     persistir(novo);
     setAdivinhacao(null);
@@ -9137,10 +9209,25 @@ function AguaTracker() {
           de={cartaVoo.de}
           paraId={cartaVoo.paraId}
           onChegou={() => {
-            const id = cartaVoo.paraId;
+            const info = cartaVoo;
+            const id = info.paraId;
             setCartaVoo(null);
             setCartaChega({ id });
             setTimeout(() => setCartaChega((c) => (c && c.id === id ? null : c)), 1000);
+            /* rebote: ao chegar no atacante, aplica o poder ao mesmo tempo do brilho */
+            if (info.aplicar) {
+              const novo = structuredClone(dados);
+              aplicarEfeito(novo, info.aplicar.membroId, info.aplicar.poderId, info.aplicar.autorNome, Date.now());
+              if (novo.efeitos && novo.efeitos[info.aplicar.membroId] && novo.efeitos[info.aplicar.membroId][info.aplicar.poderId]) {
+                novo.efeitos[info.aplicar.membroId][info.aplicar.poderId].limpo = false;
+              }
+              persistir(novo);
+              tocarPreAnim(info.aplicar.membroId, info.aplicar.poderId);
+              const mm = dados.members.find((m) => m.id === info.aplicar.membroId);
+              if (meusMembros.some((x) => x.id === info.aplicar.membroId)) {
+                mostrarDesempenho(penalidadeEfetiva(info.aplicar.poderId, mm ? mm.goalMl : 0), "neg");
+              }
+            }
           }}
         />
       )}
@@ -9258,42 +9345,14 @@ function AguaTracker() {
       )}
 
       {adivinhacao && (
-        <div className="modal-fundo">
-          <div className="modal-sino" onClick={(e) => e.stopPropagation()}>
-            <h2 className="nome">🃏 Feitiço interceptado!</h2>
-            <p className="aviso-agua-texto">
-              <strong>{adivinhacao.alvo.name}</strong> estava protegido por uma{" "}
-              <strong>Carta Anti-Seca</strong>. O seu{" "}
-              {(PODERES.find((p) => p.id === adivinhacao.poderId) || {}).nome} ficou
-              suspenso no ar e agora ameaça voltar contra você.
-            </p>
-            <p className="aviso-agua-texto secundario">
-              Só existe uma saída: descobrir <strong>quem</strong> jogou a carta.
-              Acertando, o feitiço cai sobre a vítima e sobre quem a protegeu.
-              Errando, ele cai sobre você — e o poder fica nas mãos do dono da
-              carta até ele usá-lo hoje.
-            </p>
-            <div className="lista-alvos">
-              {dados.members
-                .filter(
-                  (m) =>
-                    m.id !== adivinhacao.alvo.id &&
-                    !meusMembros.some((x) => x.id === m.id)
-                )
-                .map((m) => (
-                  <div key={m.id} className="alvo">
-                    <span className="alvo-nome">{m.name}</span>
-                    <button
-                      className="mini-aplicar"
-                      onClick={() => resolverAdivinhacao(m.id)}
-                    >
-                      Foi ele(a)
-                    </button>
-                  </div>
-                ))}
-            </div>
-          </div>
-        </div>
+        <CartaAdivinhacao
+          poderId={adivinhacao.poderId}
+          alvoNome={adivinhacao.alvo.name}
+          candidatos={dados.members
+            .filter((m) => m.id !== adivinhacao.alvo.id && !meusMembros.some((x) => x.id === m.id))
+            .map((m) => ({ id: m.id, name: m.name }))}
+          onPalpite={(id) => resolverAdivinhacao(id)}
+        />
       )}
 
       {minhaTempestade && (
