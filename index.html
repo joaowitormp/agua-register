@@ -355,7 +355,7 @@ body { margin: 0; }
   font-weight: 800; font-size: 20px; letter-spacing: -0.2px;
   padding: 7px 15px; border-radius: 999px; white-space: nowrap;
   background: #FFFFFF; box-shadow: 0 8px 22px rgba(11, 52, 70, 0.16);
-  animation: subir-sumir 1s linear forwards;
+  animation: subir-sumir 1.6s linear forwards;
 }
 .df-pos { color: #1E9E63; border: 1px solid #BEE7CF; }
 .df-neg { color: #D64545; border: 1px solid #F3C9C9; }
@@ -365,12 +365,13 @@ body { margin: 0; }
 .df-v { color: #D64545; }
 .regras-poder-nota { margin-top: 8px; color: #4B7A8E; font-size: 12px; font-style: italic; }
 /* sobe em velocidade CONSTANTE (linear), sem desacelerar: translateY só nos
-   extremos 0%/100% e a opacidade cuida do surgir/sumir */
+   extremos 0%/100% e a opacidade cuida do surgir/sumir. Mais lenta e com mais
+   duração — o desaparecer é mais gradual. */
 @keyframes subir-sumir {
-  0%   { opacity: 0; transform: translateY(4px); }
-  12%  { opacity: 1; }
-  82%  { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-46px); }
+  0%   { opacity: 0; transform: translateY(5px); }
+  10%  { opacity: 1; }
+  58%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-52px); }
 }
 /* área rolável: cabe ~3,5 notificações no tamanho padrão; o resto rola */
 .alertas-scroll {
@@ -1954,7 +1955,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-02.67-teste-adivinha-sempre";
+const APP_VERSION = "2026-12-03.68-desempenho-divide-dias";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2606,7 +2607,7 @@ function calcularDesempenho(members, intake, extras, historico, semanaOffset, au
         if (PENALIDADE[e.tipo]) penal += Math.abs(e.pct || PENALIDADE[e.tipo]);
       });
       const mediaPct = diasValidos > 0 ? (soma / diasValidos) * 100 : 0;
-      return { membro: m, criadoEm, desempenho: mediaPct - penal + bonus, penal, bonus };
+      return { membro: m, criadoEm, desempenho: mediaPct - penal + bonus, penal, bonus, diasValidos };
     })
     .sort((a, b) => b.desempenho - a.desempenho);
 }
@@ -6528,9 +6529,16 @@ function AguaTracker() {
   /* Ordem dos cards = ranking de desempenho da semana atual: 1º lugar no
      canto superior esquerdo, depois da esquerda para a direita, de cima
      para baixo. Atualiza sozinho conforme as posições mudam. */
-  const membrosOrdenados = calcularDesempenho(
+  const rankingAtual = calcularDesempenho(
     dados.members, dados.intake, dados.extras || {}, dados.historico || {}, 0, dados.ausencias || {}
-  ).map((r) => r.membro);
+  );
+  const membrosOrdenados = rankingAtual.map((r) => r.membro);
+  /* dias úteis válidos da semana para um membro — o MESMO divisor do ranking.
+     O desempenho de uma ação de água = (%água/meta) / diasValidos. */
+  const diasValidosDe = (id) => {
+    const r = rankingAtual.find((x) => x.membro.id === id);
+    return r && r.diasValidos > 0 ? r.diasValidos : 1;
+  };
 
   /* ---- Admin: folgas (por membro) e feriados (todos) ----
      Guarda um documento carimbado em dados.ausencias:
@@ -7087,7 +7095,7 @@ function AguaTracker() {
       : tipo === "neg" ? `−${p}% de desempenho`
       : `+${p}% de desempenho`;
     setFlutuantes((lista) => [...lista, { id, texto, tipo }]);
-    setTimeout(() => setFlutuantes((lista) => lista.filter((x) => x.id !== id)), 1000);
+    setTimeout(() => setFlutuantes((lista) => lista.filter((x) => x.id !== id)), 1600);
   };
 
   /* Dispara a animação de quebra da carta no card do protegido (~1,1s) */
@@ -7717,7 +7725,7 @@ function AguaTracker() {
         (antesC * alvoNovo.bottleMl + ex + t) / alvoNovo.goalMl,
         ((antesC + 1) * alvoNovo.bottleMl + ex + t) / alvoNovo.goalMl
       );
-      mostrarDesempenho(Math.round((alvoNovo.bottleMl / alvoNovo.goalMl) * 100), "pos");
+      mostrarDesempenho(((alvoNovo.bottleMl / alvoNovo.goalMl) * 100) / diasValidosDe(id), "pos");
     }
     const membro = dados.members.find((m) => m.id === id);
     if (membro) verificarSeguranca(id, membro.bottleMl);
@@ -7742,7 +7750,7 @@ function AguaTracker() {
         removerDoHistorico(novo, id, "g");
         const membro = dados.members.find((m) => m.id === id);
         if (membro) descontarSeguranca(id, membro.bottleMl);
-        if (memD && memD.goalMl > 0) pctDesfeito = Math.round((memD.bottleMl / memD.goalMl) * 100);
+        if (memD && memD.goalMl > 0) pctDesfeito = (memD.bottleMl / memD.goalMl) * 100;
       } else {
         const atual =
           (novo.extras && novo.extras[dia] && novo.extras[dia][id]) || 0;
@@ -7753,9 +7761,9 @@ function AguaTracker() {
         }
         removerDoHistorico(novo, id, "e");
         descontarSeguranca(id, ultimo.ml || 0);
-        if (memD && memD.goalMl > 0) pctDesfeito = Math.round(((ultimo.ml || 0) / memD.goalMl) * 100);
+        if (memD && memD.goalMl > 0) pctDesfeito = ((ultimo.ml || 0) / memD.goalMl) * 100;
       }
-      if (meusMembros.some((m) => m.id === id)) mostrarDesempenho(pctDesfeito, "anulado");
+      if (meusMembros.some((m) => m.id === id)) mostrarDesempenho(pctDesfeito / diasValidosDe(id), "anulado");
       persistir(novo);
       return;
     }
@@ -7925,7 +7933,7 @@ function AguaTracker() {
     persistir(novo);
     verificarSeguranca(extraPara.id, ml);
     if (meusMembros.some((m) => m.id === extraPara.id) && extraPara.goalMl > 0)
-      mostrarDesempenho(Math.round((ml / extraPara.goalMl) * 100), "pos");
+      mostrarDesempenho(((ml / extraPara.goalMl) * 100) / diasValidosDe(extraPara.id), "pos");
     setToast(`+${fmt(ml)} registrados para ${extraPara.name} 💧`);
     setTimeout(() => setToast(null), 4000);
     setExtraPara(null);
