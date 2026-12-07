@@ -652,7 +652,10 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 .frase-livre-titulo { margin: 0; }
 .alt-modo { border: 1px solid #C9E7F2; background: #EAF6FA; color: #0F8BB0; border-radius: 8px; padding: 3px 10px; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; letter-spacing: 0.3px; }
 .alt-modo:hover { background: #D8EEF6; }
-.gif-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 8px; min-height: 90px; }
+.gif-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 8px; min-height: 90px; max-height: 320px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
+.gif-grade::-webkit-scrollbar { width: 6px; }
+.gif-grade::-webkit-scrollbar-thumb { background: rgba(255,255,255,.3); border-radius: 3px; }
+.gif-carregando-mais { grid-column: 1 / -1; text-align: center; margin: 6px 0 2px; }
 .gif-aviso { grid-column: 1 / -1; text-align: center; margin: 16px 0; }
 .gif-item { width: 100%; height: 74px; object-fit: cover; border-radius: 8px; cursor: pointer; border: 2px solid transparent; }
 .gif-item:hover { border-color: #0F8BB0; }
@@ -1955,7 +1958,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-07.70-desempate-quem-chegou-antes";
+const APP_VERSION = "2026-12-07.71-giphy-rolar-mais";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -3910,34 +3913,56 @@ function FraseLivre({ limite, onEnviar, onEnviarGif }) {
   const [busca, setBusca] = React.useState("");
   const [resultados, setResultados] = React.useState([]);
   const [carregando, setCarregando] = React.useState(false);
+  const [carregandoMais, setCarregandoMais] = React.useState(false);
   const [erro, setErro] = React.useState("");
   const [escolhido, setEscolhido] = React.useState(null); // {preview, full}
+  const [offsetGif, setOffsetGif] = React.useState(0);
+  const [termoAtivo, setTermoAtivo] = React.useState("");
+  const [temMais, setTemMais] = React.useState(false);
 
-  const buscarGif = async (termo) => {
-    if (!termo.trim()) return;
-    setCarregando(true);
+  const LIMITE_GIF = 27; /* múltiplo de 3 (grade de 3 colunas) por página */
+  /* novaBusca=true recomeça; false carrega a próxima página (rolar p/ ver mais) */
+  const buscarGif = async (termo, novaBusca = true) => {
+    const q = (novaBusca ? termo : termoAtivo).trim();
+    if (!q) return;
+    if (!novaBusca && (!temMais || carregando || carregandoMais)) return;
+    const off = novaBusca ? 0 : offsetGif;
+    if (novaBusca) { setCarregando(true); setEscolhido(null); setResultados([]); }
+    else setCarregandoMais(true);
     setErro("");
-    setEscolhido(null);
     try {
       const r = await fetch(
-        `https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(termo)}&limit=12&rating=g`
+        `https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(q)}&limit=${LIMITE_GIF}&offset=${off}&rating=g`
       );
       const d = await r.json();
-      if (!d.data || d.data.length === 0) {
+      const novos = (d.data || []).map((g) => ({
+        preview: (g.images.fixed_width_small || g.images.fixed_width).url,
+        full: (g.images.fixed_width || g.images.original).url,
+      }));
+      if (novaBusca && novos.length === 0) {
         setResultados([]);
         setErro("Nada encontrado 🤷");
+        setTemMais(false);
       } else {
-        setResultados(
-          d.data.map((g) => ({
-            preview: (g.images.fixed_width_small || g.images.fixed_width).url,
-            full: (g.images.fixed_width || g.images.original).url,
-          }))
-        );
+        setResultados((prev) => (novaBusca ? novos : [...prev, ...novos]));
+        const total = off + novos.length;
+        setOffsetGif(total);
+        setTermoAtivo(q);
+        const totalCount = d.pagination && typeof d.pagination.total_count === "number"
+          ? d.pagination.total_count : null;
+        setTemMais(totalCount != null ? total < totalCount : novos.length === LIMITE_GIF);
       }
     } catch {
-      setErro("Não consegui buscar agora. Tente de novo.");
+      if (novaBusca) setErro("Não consegui buscar agora. Tente de novo.");
     }
     setCarregando(false);
+    setCarregandoMais(false);
+  };
+
+  /* carrega mais ao rolar perto do fim da grade */
+  const aoRolarGrade = (e) => {
+    const el = e.currentTarget;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 90) buscarGif(null, false);
   };
 
   return (
@@ -4028,7 +4053,7 @@ function FraseLivre({ limite, onEnviar, onEnviarGif }) {
               </div>
             </div>
           ) : (
-            <div className="gif-grade">
+            <div className="gif-grade" onScroll={aoRolarGrade}>
               {carregando && <p className="sub gif-aviso">Buscando…</p>}
               {!carregando && erro && <p className="sub gif-aviso">{erro}</p>}
               {!carregando &&
@@ -4046,6 +4071,7 @@ function FraseLivre({ limite, onEnviar, onEnviarGif }) {
                     onClick={() => setEscolhido(g)}
                   />
                 ))}
+              {carregandoMais && <p className="sub gif-carregando-mais">Carregando mais…</p>}
             </div>
           )}
           <p className="frase-livre-conta gif-fonte">Resultados via GIPHY</p>
