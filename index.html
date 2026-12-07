@@ -1955,7 +1955,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-03.68-desempenho-divide-dias";
+const APP_VERSION = "2026-12-07.70-desempate-quem-chegou-antes";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2344,8 +2344,31 @@ const normalizarEfeitos = (bruto) => {
   return bruto;
 };
 
-function calcularConquistas(members, intake, extras, historico, metasPorDia, cartadas) {
+/* Ordenação ÚNICA do ranking, usada em TODO lugar (ranking ao vivo, cards,
+   cerimônia e registro da vitória da semana). Garante que, no empate de %,
+   só uma pessoa fique em 1º — sempre, e pelo mesmo critério:
+     1) maior desempenho (%)
+     2) quem ALCANÇOU primeiro (registro de água mais cedo na semana) —
+        quem chega depois só ultrapassa se SUPERAR o %, nunca empatando
+     3) mais água bebida  4) menos penalidade  5) id (desempate final estável).
+   ultimoReg ausente vira Infinity: quem não tem registro não "chega primeiro". */
+function compararDesempenho(a, b) {
+  const da = a.desempenho || 0, db = b.desempenho || 0;
+  if (db !== da) return db - da;
+  const ra = a.ultimoReg || Infinity, rb = b.ultimoReg || Infinity;
+  if (ra !== rb) return ra - rb;
+  const ta = a.totalMl || 0, tb = b.totalMl || 0;
+  if (tb !== ta) return tb - ta;
+  const pa = a.penal || 0, pb = b.penal || 0;
+  if (pa !== pb) return pa - pb;
+  return String(a.id).localeCompare(String(b.id));
+}
+
+function calcularConquistas(members, intake, extras, historico, metasPorDia, cartadas, ausencias) {
   cartadas = cartadas || {};
+  ausencias = ausencias || {};
+  const feriadosManuais = ausencias.feriados || [];
+  const folgasPorDia = ausencias.folgas || {};
   const resultado = {};
   const chaveHoje = chaveDe(new Date());
   const mlDoDia = (m, k) =>
@@ -2408,26 +2431,47 @@ function calcularConquistas(members, intake, extras, historico, metasPorDia, car
        só conta com a semana fechada */
     const semanaFechada = chaveDe(sex) < chaveHoje;
     const linhas = [];
+    const iniSem = seg.getTime();
+    const fimSemD = new Date(seg); fimSemD.setDate(seg.getDate() + 4); fimSemD.setHours(23, 59, 59, 999);
+    const fimSem = fimSemD.getTime();
     members.forEach((m) => {
       const criadoEm = Number(String(m.id).replace("m-", "")) || 0;
-      let soma = 0, validos = 0, metas = 0, uteis = 0;
+      let soma = 0, validos = 0, metas = 0, uteis = 0, totalSem = 0;
       for (let i = 0; i < 5; i++) {
         const d = new Date(seg);
         d.setDate(seg.getDate() + i);
         const fim = new Date(d);
         fim.setHours(23, 59, 59, 999);
         if (criadoEm > fim.getTime()) continue;
-        /* feriado nacional não entra na conta da semana */
+        /* feriado nacional / feriado manual / folga do membro não contam —
+           EXATAMENTE como no ranking ao vivo (calcularDesempenho) */
         if (!ehDiaUtil(d)) continue;
+        const kd = chaveDe(d);
+        if (feriadosManuais.includes(kd)) continue;
+        if ((folgasPorDia[kd] || []).includes(m.id)) continue;
         uteis++;
-        const ml = mlDoDia(m, chaveDe(d));
-        const metaDia = metaDoDia(m, chaveDe(d));
-        soma += metaDia > 0 ? ml / metaDia : 0;
+        const ml = mlDoDia(m, kd);
+        /* ranking usa a meta vigente (goalMl), igual ao calcularDesempenho */
+        soma += m.goalMl > 0 ? ml / m.goalMl : 0;
+        totalSem += ml;
         validos++;
+        /* semana-molhada (meta batida) usa a meta CONGELADA do dia */
+        const metaDia = metaDoDia(m, kd);
         if (metaDia > 0 && ml >= metaDia) metas++;
       }
+      /* penalidades, bônus e registro mais recente — mesma fórmula do ranking */
+      let penal = 0, bonus = 0, ultimoReg = 0;
+      ((historico && historico[m.id]) || []).forEach((e) => {
+        if (!e || e.anulado) return;
+        if (e.t < iniSem || e.t > fimSem) return;
+        if ((e.tipo === "g" || e.tipo === "e") && e.t > ultimoReg) ultimoReg = e.t;
+        if (BONUS[e.tipo]) { bonus += Math.abs(e.pct || BONUS[e.tipo]); return; }
+        if (e.t < PENALIDADE_DESDE) return;
+        if (PENALIDADE[e.tipo]) penal += Math.abs(e.pct || PENALIDADE[e.tipo]);
+      });
       if (validos > 0) {
-        linhas.push({ id: m.id, media: soma / validos });
+        const desempenho = (soma / validos) * 100 - penal + bonus;
+        linhas.push({ id: m.id, desempenho, totalMl: totalSem, penal, ultimoReg });
         /* semana perfeita = todos os dias úteis da semana batidos, sejam
            5 ou menos quando cair feriado */
         if (metas === uteis && uteis > 0)
@@ -2435,7 +2479,8 @@ function calcularConquistas(members, intake, extras, historico, metasPorDia, car
       }
     });
     if (semanaFechada) {
-      linhas.sort((a, b) => b.media - a.media);
+      /* mesma ordenação do ranking: no empate, só um fica em 1º */
+      linhas.sort(compararDesempenho);
       linhas.forEach((l, i) =>
         posicoesPorMembro[l.id].push({ semana: seg.getTime(), pos: i + 1 })
       );
@@ -2565,6 +2610,7 @@ function calcularDesempenho(members, intake, extras, historico, semanaOffset, au
   const agora = new Date();
   const segunda = new Date(agora);
   segunda.setDate(agora.getDate() - ((agora.getDay() + 6) % 7) - (semanaOffset || 0) * 7);
+  segunda.setHours(0, 0, 0, 0); /* início da segunda: a janela [ini,fim] cobre o dia inteiro (senão registros de hoje mais cedo que a hora atual ficam de fora) */
   const dias = [];
   for (let i = 0; i < 5; i++) {
     const d = new Date(segunda);
@@ -2583,6 +2629,7 @@ function calcularDesempenho(members, intake, extras, historico, semanaOffset, au
       const criadoEm = Number(String(m.id).replace("m-", "")) || 0;
       let soma = 0;
       let diasValidos = 0;
+      let totalSem = 0; /* água total na semana — critério de desempate */
       dias.forEach((d) => {
         const k = chave(d);
         if (k > chaveHoje) return;
@@ -2595,21 +2642,24 @@ function calcularDesempenho(members, intake, extras, historico, semanaOffset, au
         const count = (intake[k] && intake[k][m.id]) || 0;
         const extra = (extras[k] && extras[k][m.id]) || 0;
         soma += m.goalMl > 0 ? (count * m.bottleMl + extra) / m.goalMl : 0;
+        totalSem += count * m.bottleMl + extra;
         diasValidos++;
       });
       let penal = 0;
       let bonus = 0;
+      let ultimoReg = 0; /* t do registro de água mais recente na semana (desempate temporal) */
       ((historico && historico[m.id]) || []).forEach((e) => {
         if (!e || e.anulado) return;
         if (e.t < ini || e.t > fimTs) return;
+        if ((e.tipo === "g" || e.tipo === "e") && e.t > ultimoReg) ultimoReg = e.t;
         if (BONUS[e.tipo]) { bonus += Math.abs(e.pct || BONUS[e.tipo]); return; }
         if (e.t < PENALIDADE_DESDE) return;
         if (PENALIDADE[e.tipo]) penal += Math.abs(e.pct || PENALIDADE[e.tipo]);
       });
       const mediaPct = diasValidos > 0 ? (soma / diasValidos) * 100 : 0;
-      return { membro: m, criadoEm, desempenho: mediaPct - penal + bonus, penal, bonus, diasValidos };
+      return { membro: m, id: m.id, criadoEm, desempenho: mediaPct - penal + bonus, penal, bonus, totalMl: totalSem, ultimoReg, diasValidos };
     })
-    .sort((a, b) => b.desempenho - a.desempenho);
+    .sort(compararDesempenho);
 }
 
 const tocarSom = () => {
@@ -5968,7 +6018,7 @@ function AguaTracker() {
   /* Celebra conquistas novas dos meus cartões (comparadas com as já vistas) */
   useEffect(() => {
     if (!dados) return;
-    const mapa = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {});
+    const mapa = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {}, dados.ausencias || {});
     const novas = [];
     dados.members
       .filter((m) => m.ownerId === meuDispositivo || posseExtra.includes(m.id))
@@ -5998,7 +6048,7 @@ function AguaTracker() {
      de garrafa a resgatar (conquistas de +1 garrafa ainda não convertidas) */
   useEffect(() => {
     if (!dados) return;
-    const mapa = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {});
+    const mapa = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {}, dados.ausencias || {});
     const meus = dados.members.filter(
       (m) => !m.ownerId || m.ownerId === meuDispositivo || posseExtra.includes(m.id)
     );
@@ -6020,7 +6070,7 @@ function AguaTracker() {
        o cacto cresce e o bastão volta de forma fluída. */
   useEffect(() => {
     if (!dados || animCacto) return;
-    const mapa = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {});
+    const mapa = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {}, dados.ausencias || {});
     const reiM = dados.members.find((m) => mapa[m.id] && mapa[m.id].conjunto.has("rei-da-cactificacao"));
     const reiIdAtual = reiM ? reiM.id : null;
     /* cactificação mais recente */
@@ -6185,7 +6235,7 @@ function AguaTracker() {
      conquista antes dos poderes existirem) — uma única vez por poder */
   useEffect(() => {
     if (!dados) return;
-    const mapa = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {});
+    const mapa = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {}, dados.ausencias || {});
     const conj = new Set();
     dados.members
       .filter((m) => m.ownerId === meuDispositivo || posseExtra.includes(m.id))
@@ -6376,7 +6426,7 @@ function AguaTracker() {
          usuários, não só quem bebeu água na semana premiada */
       const participantes = rank;
       if (participantes.length < 1) { localStorage.setItem(chaveVista, "1"); return; }
-      const conquistas = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {});
+      const conquistas = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {}, dados.ausencias || {});
       const gsel = (id) => (dados.garrafaSel && dados.garrafaSel[id]) || "padrao";
       const campeao = participantes[0].membro;
       const temBastao = !!(conquistas[campeao.id] && conquistas[campeao.id].conjunto.has("rei-da-cactificacao"));
@@ -6432,7 +6482,7 @@ function AguaTracker() {
     0
   );
   const metaTotal = dados.members.reduce((s, m) => s + m.goalMl, 0);
-  const conquistas = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {});
+  const conquistas = calcularConquistas(dados.members, dados.intake, dados.extras || {}, dados.historico || {}, dados.metas || {}, dados.cartadas || {}, dados.ausencias || {});
 
   /* Conquistas do usuário atual (união dos cartões dele) → poderes e frases */
   const minhasConquistas = new Set();
