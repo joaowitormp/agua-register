@@ -1958,7 +1958,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-07.71-giphy-rolar-mais";
+const APP_VERSION = "2026-12-07.72-giphy-lazy-webp";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -3935,10 +3935,14 @@ function FraseLivre({ limite, onEnviar, onEnviarGif }) {
         `https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(q)}&limit=${LIMITE_GIF}&offset=${off}&rating=g`
       );
       const d = await r.json();
-      const novos = (d.data || []).map((g) => ({
-        preview: (g.images.fixed_width_small || g.images.fixed_width).url,
-        full: (g.images.fixed_width || g.images.original).url,
-      }));
+      const novos = (d.data || []).map((g) => {
+        const pq = g.images.fixed_width_small || g.images.fixed_width || {};
+        return {
+          /* preview em WebP (bem mais leve que GIF) quando houver */
+          preview: pq.webp || pq.url,
+          full: (g.images.fixed_width || g.images.original).url,
+        };
+      });
       if (novaBusca && novos.length === 0) {
         setResultados([]);
         setErro("Nada encontrado 🤷");
@@ -4068,6 +4072,8 @@ function FraseLivre({ limite, onEnviar, onEnviarGif }) {
                     src={g.preview}
                     alt="GIF"
                     className="gif-item"
+                    loading="lazy"
+                    decoding="async"
                     onClick={() => setEscolhido(g)}
                   />
                 ))}
