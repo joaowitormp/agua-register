@@ -2066,7 +2066,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.84-nome-soterrado-acima-tom-claro";
+const APP_VERSION = "2026-12-18.85-remove-garrafas-hoje";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -5772,11 +5772,8 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
           </button>
         </div>
       )}
-      {!noivo && (
-        <p className="registros">
-          {count}/{totalGarrafas} garrafas hoje
-          {extraMl > 0 && <span> · +{fmt(extraMl)} avulsos</span>}
-        </p>
+      {!noivo && extraMl > 0 && (
+        <p className="registros">+{fmt(extraMl)} avulsos</p>
       )}
       {noivo && (
         <p className="registros registros-casamento">
