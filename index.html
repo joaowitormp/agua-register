@@ -1691,6 +1691,44 @@ canvas.prem-cacos { position: fixed; inset: 0; z-index: 15; pointer-events: none
 .bk-rb{position:absolute;top:15%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bfeef8,#2aa6c8);opacity:0;animation:bkRimK 5s infinite;animation-delay:var(--d);}
 @keyframes bkRimK{0%{transform:translateY(-3px) scale(.6);opacity:0}2%{opacity:.95}12%{transform:translateY(22px) scale(1);opacity:0}13%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce){.bk-pb,.bk-rb,.bk-bolha,.bk-bolha-s,.bk-plume{animation:none}.bk-pb,.bk-rb{opacity:0}}
+
+/* ===== Modo Estilingue — lançar poderes (ambiente de teste) ===== */
+.est-overlay { position: fixed; inset: 0; z-index: 9990; touch-action: none; cursor: crosshair; }
+.est-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.est-traj { fill: none; stroke: rgba(255,255,255,.9); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 1 11; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
+.est-banda { fill: none; stroke: rgba(255,255,255,.45); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 6 6; }
+.est-proj { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -18px 0 0 -18px; pointer-events: none; will-change: transform; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
+.est-dissip { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; pointer-events: none; animation: est-dissip .6s ease-out forwards; }
+@keyframes est-dissip { 0%{transform:scale(.35);opacity:.95} 60%{opacity:.7} 100%{transform:scale(2.4);opacity:0} }
+.est-dica { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9991; background: rgba(11,36,48,.92); color: #EAF6FA; font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 1px solid #1D4458; pointer-events: none; max-width: 92vw; text-align: center; }
+.garrafa-olhos.est-atenuada { opacity: .3; filter: saturate(.45); transition: opacity .2s ease; }
+
+/* seletor de poder do estilingue (painel de teste) */
+.est-poderes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.est-pbtn { position: relative; font: inherit; font-size: 12px; font-weight: 800; color: #EAF6FA; background: #163A4C; border: 1px solid #27576E; border-radius: 10px; padding: 9px 6px 8px; cursor: pointer; overflow: visible; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.est-pbtn:hover { background: #1D4A60; }
+.est-pbtn.sel { border-color: #ff6a6a; }
+.est-pbtn .est-red { position: absolute; inset: 0; background: #ff2a2a; opacity: .2; border-radius: 9px; pointer-events: none; }
+.est-pcancel { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; border-radius: 50%; background: #ff3b3b; color: #fff; border: 2px solid #0B2430; font-size: 13px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
+.est-amostra { width: 30px; height: 30px; display: block; position: relative; z-index: 1; }
+.est-pbtn > span:last-child { position: relative; z-index: 1; }
+
+/* projéteis */
+.pj { width: 100%; height: 100%; display: block; }
+.pj-deserto { border-radius: 50%; background:
+   radial-gradient(circle at 34% 30%, #f3dcab, #cf9f52 62%, #9c6f33),
+   repeating-linear-gradient(58deg, rgba(120,80,30,.25) 0 1px, transparent 1px 5px);
+   background-blend-mode: multiply; box-shadow: inset -4px -4px 7px rgba(80,50,15,.4), inset 3px 3px 5px rgba(255,240,200,.35); }
+.pj-sand { border-radius: 50%; background: radial-gradient(circle at 36% 30%, #f0d9a8, #c99a52 68%, #96682f); box-shadow: inset -3px -3px 6px rgba(70,45,12,.4); animation: pj-sand 1.05s ease-in-out infinite; }
+@keyframes pj-sand { 0%{border-radius:48% 52% 56% 44%/52% 46% 54% 48%} 50%{border-radius:56% 44% 47% 53%/44% 56% 48% 52%} 100%{border-radius:48% 52% 56% 44%/52% 46% 54% 48%} }
+.pj-ray { animation: pj-ray 0.22s steps(2) infinite; }
+@keyframes pj-ray { 0%,100%{opacity:1; filter: drop-shadow(0 0 3px #ffe24a)} 50%{opacity:.6; filter: drop-shadow(0 0 1px #ffe24a)} }
+
+/* reflow mobile enquanto mira */
+@media (max-width: 760px) {
+  .grade.grade-estilingue { grid-template-columns: repeat(3, 1fr) !important; gap: 8px; }
+  .grade.grade-estilingue .cartao { padding: 9px; }
+}
 </style>
 </head>
 <body>
@@ -1958,7 +1996,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-07.72-giphy-lazy-webp";
+const APP_VERSION = "2026-12-18.74-estilingue-teste";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2261,6 +2299,177 @@ const GIPHY_KEY = "gqiuTgoyJTDO3mlc695hEuDiI7pb0cjT";
 const NOIVO_NOME = "renan";
 /* Admin das ausências (folgas e feriados manuais): só este usuário vê e usa
    o painel "Folgas & feriados". Comparado via nomeNormalizado. */
+/* ===== Modo Estilingue: visual dos projéteis e overlay de lançamento ===== */
+const COR_PODER = { cacto: "#3DBB5B", deserto: "#d9a441", tempestade: "#c99a52", tormenta: "#FFD23A" };
+
+function ProjetilPoder({ tipo }) {
+  if (tipo === "cacto") {
+    const spikes = [];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      spikes.push(
+        <line key={i}
+          x1={17 + Math.cos(a) * 8.5} y1={17 + Math.sin(a) * 8.5}
+          x2={17 + Math.cos(a) * 15} y2={17 + Math.sin(a) * 15}
+          stroke="#2A8F44" strokeWidth="2.4" strokeLinecap="round" />
+      );
+    }
+    return (
+      <svg viewBox="0 0 34 34" className="pj" aria-hidden="true">
+        {spikes}
+        <circle cx="17" cy="17" r="9.5" fill="#3DBB5B" stroke="#2A8F44" strokeWidth="1.5" />
+        <circle cx="13.5" cy="13.5" r="2.4" fill="rgba(255,255,255,.55)" />
+      </svg>
+    );
+  }
+  if (tipo === "deserto") return <div className="pj pj-deserto" aria-hidden="true" />;
+  if (tipo === "tempestade") return <div className="pj pj-sand" aria-hidden="true" />; /* Soterramento = areia */
+  if (tipo === "tormenta") { /* Tempestade = raio ramificado */
+    const r = () => (Math.random() * 7 - 3.5);
+    return (
+      <svg viewBox="0 0 34 34" className="pj pj-ray" aria-hidden="true">
+        <path d="M19 1 L10 16 L16.5 16 L12 33 L26 12 L18.5 12 Z" fill="#FFE24A" stroke="#FFB300" strokeWidth="1" strokeLinejoin="round" />
+        <path d={`M12.5 16 L${6 + r()} ${20 + r()}`} stroke="#FFE24A" strokeWidth="1.7" fill="none" strokeLinecap="round" />
+        <path d={`M17 23 L${25 + r()} ${25 + r()}`} stroke="#FFE24A" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+        <path d={`M14 9 L${8 + r()} ${7 + r()}`} stroke="#FFF1A6" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return null;
+}
+
+/* Overlay de mira + física (estilingue). Origem = garrafa do atacante.
+   Puxa para trás e solta; gravidade; colisão só na garrafa; parede dissipa. */
+function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero }) {
+  const rootRef = React.useRef(null);
+  const projRef = React.useRef(null);
+  const pathRef = React.useRef(null);
+  const bandaRef = React.useRef(null);
+  const rafRef = React.useRef(0);
+  const vivoRef = React.useRef(true);
+  const st = React.useRef({ mode: "idle", O: { x: 0, y: 0 }, P: { x: 0, y: 0 }, x: 0, y: 0, vx: 0, vy: 0, t0: 0, last: 0, moved: 0 });
+
+  const G = 2400, K = 7.5, MAXPULL = 230, MINPULL = 16;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  const bottleRect = (id) => {
+    const el = document.querySelector(`#card-${id} .garrafa-olhos`);
+    return el ? el.getBoundingClientRect() : null;
+  };
+  const posProj = (x, y) => { if (projRef.current) projRef.current.style.transform = `translate(${x}px, ${y}px)`; };
+  const definirOrigem = () => {
+    const s = st.current;
+    const r = bottleRect(attackerId);
+    s.O = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight * 0.72 };
+    s.P = { x: s.O.x, y: s.O.y };
+    posProj(s.O.x, s.O.y);
+  };
+  const desenharTraj = (vx, vy) => {
+    const s = st.current; let x = s.O.x, y = s.O.y; const pts = [`M ${x} ${y}`]; const dt = 0.016;
+    for (let i = 0; i < 26; i++) { vy += G * dt; x += vx * dt; y += vy * dt; pts.push(`L ${x.toFixed(1)} ${y.toFixed(1)}`); }
+    if (pathRef.current) pathRef.current.setAttribute("d", pts.join(" "));
+  };
+  const limparLinhas = () => {
+    if (pathRef.current) pathRef.current.setAttribute("d", "");
+    if (bandaRef.current) bandaRef.current.setAttribute("d", "");
+  };
+  const dissipar = (x, y) => {
+    const root = rootRef.current; if (!root) return;
+    const d = document.createElement("div");
+    d.className = "est-dissip";
+    d.style.left = x + "px"; d.style.top = y + "px";
+    d.style.background = `radial-gradient(circle, ${COR_PODER[poder] || "#fff"}, transparent 70%)`;
+    root.appendChild(d);
+    setTimeout(() => { d.remove(); }, 640);
+  };
+  const rearmar = () => {
+    setTimeout(() => {
+      if (!vivoRef.current) return;
+      const s = st.current; s.mode = "idle";
+      if (projRef.current) projRef.current.style.opacity = "1";
+      definirOrigem();
+    }, 720);
+  };
+  const fim = () => { const s = st.current; s.mode = "done"; cancelAnimationFrame(rafRef.current); if (projRef.current) projRef.current.style.opacity = "0"; };
+
+  const passo = (ts) => {
+    const s = st.current; if (s.mode !== "fly") return;
+    const dt = Math.min(0.032, (ts - s.last) / 1000); s.last = ts;
+    s.vy += G * dt;
+    const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
+    s.moved += Math.hypot(nx - s.x, ny - s.y); s.x = nx; s.y = ny; posProj(s.x, s.y);
+    const W = window.innerWidth, H = window.innerHeight;
+    if (s.x < -10 || s.x > W + 10 || s.y > H + 10 || s.y < -240 || (ts - s.t0) > 4500) {
+      fim(); dissipar(clamp(s.x, 4, W - 4), clamp(s.y, 4, H - 4)); rearmar(); return;
+    }
+    if (s.moved > 28) {
+      for (const id of alvos) {
+        const r = bottleRect(id); if (!r) continue;
+        if (s.x >= r.left && s.x <= r.right && s.y >= r.top && s.y <= r.bottom) {
+          const cls = classificar(id);
+          fim();
+          if (cls !== "carta") dissipar(s.x, s.y);
+          onResolver(id, cls);
+          rearmar();
+          return;
+        }
+      }
+    }
+    rafRef.current = requestAnimationFrame(passo);
+  };
+
+  const onDown = (e) => {
+    const s = st.current; if (s.mode === "fly") return;
+    s.mode = "aim";
+    try { rootRef.current.setPointerCapture(e.pointerId); } catch (_) {}
+    onMove(e);
+  };
+  const onMove = (e) => {
+    const s = st.current; if (s.mode !== "aim") return;
+    let dx = e.clientX - s.O.x, dy = e.clientY - s.O.y;
+    const d = Math.hypot(dx, dy);
+    if (d > MAXPULL) { dx = dx / d * MAXPULL; dy = dy / d * MAXPULL; }
+    s.P = { x: s.O.x + dx, y: s.O.y + dy };
+    posProj(s.P.x, s.P.y);
+    if (bandaRef.current) bandaRef.current.setAttribute("d", `M ${s.O.x} ${s.O.y} L ${s.P.x} ${s.P.y}`);
+    desenharTraj((s.O.x - s.P.x) * K, (s.O.y - s.P.y) * K);
+  };
+  const onUp = () => {
+    const s = st.current; if (s.mode !== "aim") return;
+    const pull = Math.hypot(s.P.x - s.O.x, s.P.y - s.O.y);
+    limparLinhas();
+    if (pull < MINPULL) { s.mode = "idle"; posProj(s.O.x, s.O.y); onSemAcelero && onSemAcelero(); return; }
+    s.x = s.O.x; s.y = s.O.y;
+    s.vx = (s.O.x - s.P.x) * K; s.vy = (s.O.y - s.P.y) * K;
+    s.moved = 0; s.mode = "fly"; s.last = performance.now(); s.t0 = s.last;
+    posProj(s.x, s.y);
+    rafRef.current = requestAnimationFrame(passo);
+  };
+
+  React.useEffect(() => {
+    vivoRef.current = true;
+    definirOrigem();
+    const onResize = () => { if (st.current.mode === "idle") definirOrigem(); };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onResize, true);
+    return () => {
+      vivoRef.current = false;
+      cancelAnimationFrame(rafRef.current);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onResize, true);
+    };
+  }, [attackerId, poder]);
+
+  return (
+    <div ref={rootRef} className="est-overlay"
+      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+      <svg className="est-svg"><path ref={bandaRef} className="est-banda" /><path ref={pathRef} className="est-traj" /></svg>
+      <div ref={projRef} className="est-proj"><ProjetilPoder tipo={poder} /></div>
+      <div className="est-dica">Segure na garrafa, puxe para trás e solte — volte à origem para cancelar o lançamento</div>
+    </div>
+  );
+}
+
 const ADMIN_NOME = "joao witor";
 /* Gênero padrão por nome (usado no selo "O MELHOR"/"A MELHOR"). O admin pode
    sobrescrever em cada cartão; na ausência de definição, cai neste mapa e,
@@ -2559,7 +2768,7 @@ function calcularConquistas(members, intake, extras, historico, metasPorDia, car
   const feitasPorNome = {};
   Object.keys(historico || {}).forEach((vid) => {
     (historico[vid] || []).forEach((e) => {
-      if (e && e.tipo === "cacto" && !e.anulado && e.por) {
+      if (e && e.tipo === "cacto" && !e.anulado && !e.ricochete && e.por) {
         const chave = nomeNormalizado(e.por);
         (feitasPorNome[chave] = feitasPorNome[chave] || []).push(Number(e.t) || 0);
       }
@@ -5038,7 +5247,7 @@ function CartaAdivinhacao({ poderId, alvoNome, candidatos, onPalpite }) {
   );
 }
 
-function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoSupremo = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false, quebrandoCarta = false, chegandoCarta = false, preAnim = null }) {
+function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoSupremo = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false, quebrandoCarta = false, chegandoCarta = false, preAnim = null, atenuado = false }) {
   const [confirmando, setConfirmando] = useState(false);
   const [avisoFechado, setAvisoFechado] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
@@ -5238,7 +5447,7 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
             aria-label={`Registrar uma garrafa de ${fmt(membro.bottleMl)} para ${membro.name}`}
           >
             {noivo ? <GarrafaNoivo /> : (
-              <span className={`garrafa-olhos ${preAnim ? "pre-" + preAnim : ""}`}>
+              <span className={`garrafa-olhos ${preAnim ? "pre-" + preAnim : ""} ${atenuado ? "est-atenuada" : ""}`}>
                 {cactificado ? <Cacto /> : <GarrafaSel id={garrafaId} pct={pct} />}
                 {expr && <OlhosGarrafa tipo={cactificado ? "cacto" : garrafaId} expr={expr} tremor={tremorOlhos} uid={membro.id} />}
               </span>
@@ -5248,7 +5457,7 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
         ) : (
           <div className="garrafa-fixa" title="Somente quem criou esta garrafa pode registrar">
             {noivo ? <GarrafaNoivo /> : (
-              <span className={`garrafa-olhos ${preAnim ? "pre-" + preAnim : ""}`}>
+              <span className={`garrafa-olhos ${preAnim ? "pre-" + preAnim : ""} ${atenuado ? "est-atenuada" : ""}`}>
                 {cactificado ? <Cacto /> : <GarrafaSel id={garrafaId} pct={pct} />}
                 {expr && <OlhosGarrafa tipo={cactificado ? "cacto" : garrafaId} expr={expr} tremor={tremorOlhos} uid={membro.id} />}
               </span>
@@ -5262,18 +5471,18 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
             <p className="efeito-badge badge-casamento">💍 Semana do casamento · imune aos poderes</p>
           )}
           {!noivo && cactificado && (
-            <p className="efeito-badge">🌵 Cactificado por {efeitos.cacto.por}</p>
+            <p className="efeito-badge">🌵 Cactificado por {efeitos.cacto.por}{efeitos.cacto.ricochete ? " (ricochete)" : ""}</p>
           )}
           {!noivo && desertico && (
-            <p className="efeito-badge">🏜️ Desertificado por {efeitos.deserto.por}</p>
+            <p className="efeito-badge">🏜️ Desertificado por {efeitos.deserto.por}{efeitos.deserto.ricochete ? " (ricochete)" : ""}</p>
           )}
           {!noivo && soterrado && (
             <p className="efeito-badge">
-              ⏳ Soterrado por {efeitos.tempestade.por}
+              ⏳ Soterrado por {efeitos.tempestade.por}{efeitos.tempestade.ricochete ? " (ricochete)" : ""}
             </p>
           )}
           {!noivo && tormentado && efeitos.tormenta && (
-            <p className="efeito-badge">⛈️ Tempestade por {efeitos.tormenta.por}</p>
+            <p className="efeito-badge">⛈️ Tempestade por {efeitos.tormenta.por}{efeitos.tormenta.ricochete ? " (ricochete)" : ""}</p>
           )}
           {bateu && <p className="status ok">Meta batida! 🎉</p>}
           <button
@@ -5888,6 +6097,8 @@ function AguaTracker() {
   const [tPoder, setTPoder] = useState("tormenta"); // ambiente de teste: poder selecionado
   const [tAlvo, setTAlvo] = useState(""); // ambiente de teste: alvo selecionado
   const [tSupremo, setTSupremo] = useState(false); // ambiente de teste: aplicar como poder CARREGADO (supremo)
+  const [estilingueOn, setEstilingueOn] = useState(false); // modo estilingue (teste/João): lançar poderes
+  const [estPoder, setEstPoder] = useState(null); // poder selecionado para lançar (null = nenhum)
   const [testeOculto, setTesteOculto] = useState(false); // barra de teste recolhida
   useEffect(() => { const id = setInterval(() => setTickExpr((t) => t + 1), 20000); return () => clearInterval(id); }, []);
   const [editando, setEditando] = useState(null); // membro em edição (só o próprio cartão)
@@ -6535,7 +6746,7 @@ function AguaTracker() {
     let deserto = 0, soterramento = 0, tempestade = 0;
     Object.keys(dados.historico || {}).forEach((vid) => {
       (dados.historico[vid] || []).forEach((e) => {
-        if (!e || e.anulado || !e.por || nomeNormalizado(e.por) !== nome) return;
+        if (!e || e.anulado || e.ricochete || !e.por || nomeNormalizado(e.por) !== nome) return;
         if (e.tipo === "deserto") deserto++;
         else if (e.tipo === "tempestade") soterramento++;
         else if (e.tipo === "tormenta") tempestade++;
@@ -7047,13 +7258,14 @@ function AguaTracker() {
   /* Tela limpa: marca o efeito como resolvido para que os tornadinhos
      sumam também na visão dos colegas */
   /* Aplica um efeito de poder a um cartão qualquer (usado pelo rebote) */
-  const aplicarEfeito = (novo, membroId, poderId, autorNome, agora, supremo = false) => {
+  const aplicarEfeito = (novo, membroId, poderId, autorNome, agora, supremo = false, ricochete = false) => {
     if (!novo.efeitos) novo.efeitos = {};
     const efs = normalizarEfeitos(novo.efeitos[membroId]);
     efs[poderId] = {
       tipo: poderId,
       desde: agora,
       por: autorNome,
+      ricochete: !!ricochete,
       curas: [],
       travaAte: 0,
       supremo: !!supremo,
@@ -7064,6 +7276,7 @@ function AguaTracker() {
       t: agora,
       tipo: poderId,
       por: autorNome,
+      ricochete: !!ricochete,
       pct: -penalidadeEfetiva(poderId, alvoM ? alvoM.goalMl : 0),
     });
   };
@@ -7101,6 +7314,46 @@ function AguaTracker() {
     const pod = PODERES.find((p) => p.id === poderId);
     setToast(`🧪 ${pod ? pod.nome : poderId}${tSupremo ? " (supremo)" : ""} aplicado em ${alvoM ? alvoM.name : "alvo"}.`);
   };
+  /* ===== Estilingue: imunidade por hidratação e resolução do acerto ===== */
+  /* Vulnerável ao poder = já entrou em "seca" o suficiente para ESTE poder e
+     não está acima da meta / em trégua. Imune (hidratado no ritmo) = o inverso. */
+  const vulneravelAo = (m, poder) => {
+    if (!m) return false;
+    const seco = tempoSeco(m);
+    if (seco === null) return false;
+    const c = registrosHoje[m.id] || 0, e = extrasHoje[m.id] || 0;
+    const pct = m.goalMl > 0 ? (c * m.bottleMl + e) / m.goalMl : 0;
+    if (pct >= 1) return false;
+    if (nomeNormalizado(m.name) === NOIVO_NOME && ehSemanaCasamento()) return false;
+    return seco >= horasExigidas(poder, m) * 3600000;
+  };
+  const protegidoPorCarta = (id) => {
+    const c = dados && dados.carta;
+    return !!(c && c.dia === dia && !c.usada && c.paraId === id);
+  };
+  /* Classifica o alvo atingido: 'carta' (protegido — fluxo normal, sem revelar),
+     'imune' (hidratado — dissipa + riso), 'vulneravel' (aplica). */
+  const classificarEst = (id) => {
+    if (protegidoPorCarta(id)) return "carta";
+    const m = dados.members.find((x) => x.id === id);
+    if (!vulneravelAo(m, estPoder)) return "imune";
+    return "vulneravel";
+  };
+  /* Riso do imune atingido por 20s (reaproveita a expressão de zoação). */
+  const rirImune = (id) => {
+    if (!id) return;
+    setCartaRisada({ id });
+    setTimeout(() => setCartaRisada((c) => (c && c.id === id ? null : c)), 20000);
+  };
+  const resolverEst = (id, cls) => {
+    if (cls === "imune") { rirImune(id); return; }
+    /* carta e vulnerável caem no mesmo caminho: aplicarPoderTeste já roteia a
+       carta para a adivinhação (sem revelar) e aplica nos demais. */
+    aplicarPoderTeste(estPoder, id);
+  };
+  const estAtivo = !!(testeAtivo && estilingueOn && estPoder && dados);
+  const estAtacante = (meusMembros && meusMembros[0]) || (dados && dados.members[0]) || null;
+
   const limparEfeitosTeste = (alvoId) => {
     if (!dados) return;
     const novo = structuredClone(dados);
@@ -7314,7 +7567,7 @@ function AguaTracker() {
       setCartaVoo({
         paraId: eu ? eu.id : alvo.id,
         de,
-        aplicar: (eu && !metaBatida) ? { membroId: eu.id, poderId, autorNome: nomeCarta } : null,
+        aplicar: (eu && !metaBatida) ? { membroId: eu.id, poderId, autorNome: meuNome, ricochete: true } : null,
       });
     }
     persistir(novo);
@@ -8943,7 +9196,7 @@ function AguaTracker() {
         </React.Fragment>
       )}
 
-      <div className="grade">
+      <div className={`grade ${estAtivo ? "grade-estilingue" : ""}`}>
         {membrosOrdenados.map((m) => {
           const c = registrosHoje[m.id] || 0;
           const extraMl = (extrasHoje[m.id] || 0) + ((testeMl && testeMl[m.id]) || 0); /* +água de teste (local, não persiste) */
@@ -9004,6 +9257,7 @@ function AguaTracker() {
               quebrandoCarta={!!(cartaQuebra && cartaQuebra.id === m.id)}
               chegandoCarta={!!(cartaChega && cartaChega.id === m.id)}
               preAnim={preAnim && preAnim.id === m.id ? preAnim.poder : null}
+              atenuado={estAtivo && estAtacante && m.id !== estAtacante.id && !protegidoPorCarta(m.id) && !vulneravelAo(m, estPoder)}
             />
           );
         })}
@@ -9305,7 +9559,7 @@ function AguaTracker() {
             /* rebote: ao chegar no atacante, aplica o poder ao mesmo tempo do brilho */
             if (info.aplicar) {
               const novo = structuredClone(dados);
-              aplicarEfeito(novo, info.aplicar.membroId, info.aplicar.poderId, info.aplicar.autorNome, Date.now());
+              aplicarEfeito(novo, info.aplicar.membroId, info.aplicar.poderId, info.aplicar.autorNome, Date.now(), false, info.aplicar.ricochete);
               if (novo.efeitos && novo.efeitos[info.aplicar.membroId] && novo.efeitos[info.aplicar.membroId][info.aplicar.poderId]) {
                 novo.efeitos[info.aplicar.membroId][info.aplicar.poderId].limpo = false;
               }
@@ -9972,9 +10226,9 @@ function AguaTracker() {
                         <span className="hist-texto">
                           {e.tipo === "g" && `🍶 Garrafa · ${fmt(e.ml || 0)}`}
                           {e.tipo === "e" && `💧 Medida avulsa · ${fmt(e.ml || 0)}`}
-                          {e.tipo === "cacto" && `🌵 Cactificado por ${e.por || "alguém"}`}
-                          {e.tipo === "deserto" && `🏜️ Desertificado por ${e.por || "alguém"}`}
-                          {e.tipo === "tempestade" && `⏳ Soterrado por ${e.por || "alguém"}`}
+                          {e.tipo === "cacto" && `🌵 Cactificado por ${e.por || "alguém"}${e.ricochete ? " (ricochete)" : ""}`}
+                          {e.tipo === "deserto" && `🏜️ Desertificado por ${e.por || "alguém"}${e.ricochete ? " (ricochete)" : ""}`}
+                          {e.tipo === "tempestade" && `⏳ Soterrado por ${e.por || "alguém"}${e.ricochete ? " (ricochete)" : ""}`}
                         </span>
                         {typeof e.pct === "number" && e.pct !== 0 && (
                           <span className={`hist-pct ${e.pct > 0 ? "mais" : "menos"}`}>
@@ -10357,6 +10611,17 @@ function AguaTracker() {
         </div>
       )}
 
+      {estAtivo && estAtacante && (
+        <EstilingueOverlay
+          attackerId={estAtacante.id}
+          poder={estPoder}
+          alvos={dados.members.filter((m) => m.id !== estAtacante.id).map((m) => m.id)}
+          classificar={classificarEst}
+          onResolver={resolverEst}
+          onSemAcelero={() => setToast("🧪 Sem força pra lançar — o poder voltou pra origem. Puxe de novo.")}
+        />
+      )}
+
       {testeAtivo && dados && testeOculto && (
         <button className="teste-mostrar" onClick={() => setTesteOculto(false)} title="Mostrar o ambiente de teste">🧪 TESTE</button>
       )}
@@ -10398,6 +10663,29 @@ function AguaTracker() {
               <span>Ataque <strong>supremo</strong> (saída 115%/140%)</span>
             </label>
             <button className="teste-btn" onClick={() => aplicarPoderTeste(tPoder, tAlvo || (dados.members[0] && dados.members[0].id))}>Aplicar poder</button>
+          </div>
+
+          <div className="teste-grupo">
+            <span className="teste-sub">🎯 Estilingue (lançar poder)</span>
+            <label className="teste-check" title="Lance o poder como no Angry Birds: puxe a garrafa do atacante para trás e solte.">
+              <input type="checkbox" checked={estilingueOn} onChange={(e) => { setEstilingueOn(e.target.checked); if (!e.target.checked) setEstPoder(null); }} />
+              <span>Ativar modo estilingue</span>
+            </label>
+            {estilingueOn && (
+              <div className="est-poderes">
+                {PODERES.map((p) => (
+                  <button key={p.id} className={`est-pbtn ${estPoder === p.id ? "sel" : ""}`} onClick={() => setEstPoder(estPoder === p.id ? null : p.id)}>
+                    {estPoder === p.id && <span className="est-red" />}
+                    {estPoder === p.id && (
+                      <span className="est-pcancel" title="Cancelar o uso" onClick={(e) => { e.stopPropagation(); setEstPoder(null); }}>×</span>
+                    )}
+                    <span className="est-amostra"><ProjetilPoder tipo={p.id} /></span>
+                    <span>{p.nome}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {estilingueOn && estPoder && <span className="teste-aviso">Mire na tela • garrafas apagadas estão imunes (hidratadas)</span>}
           </div>
 
           <div className="teste-grupo">
