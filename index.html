@@ -2065,7 +2065,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.82-poder-bloqueado-opaco-aviso";
+const APP_VERSION = "2026-12-18.83-selos-icone-por-sem-chips";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -5694,18 +5694,16 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
             <p className="efeito-badge badge-casamento">💍 Semana do casamento · imune aos poderes</p>
           )}
           {!noivo && cactificado && (
-            <p className="efeito-badge">🌵 Cactificado por {efeitos.cacto.por}{efeitos.cacto.ricochete ? " (ricochete)" : ""}</p>
+            <p className="efeito-badge">🌵 por {efeitos.cacto.por}{efeitos.cacto.ricochete ? " (ricochete)" : ""}</p>
           )}
           {!noivo && desertico && (
-            <p className="efeito-badge">🏜️ Desertificado por {efeitos.deserto.por}{efeitos.deserto.ricochete ? " (ricochete)" : ""}</p>
+            <p className="efeito-badge">🏜️ por {efeitos.deserto.por}{efeitos.deserto.ricochete ? " (ricochete)" : ""}</p>
           )}
           {!noivo && soterrado && (
-            <p className="efeito-badge">
-              ⏳ Soterrado por {efeitos.tempestade.por}{efeitos.tempestade.ricochete ? " (ricochete)" : ""}
-            </p>
+            <p className="efeito-badge">⏳ por {efeitos.tempestade.por}{efeitos.tempestade.ricochete ? " (ricochete)" : ""}</p>
           )}
           {!noivo && tormentado && efeitos.tormenta && (
-            <p className="efeito-badge">⛈️ Tempestade por {efeitos.tormenta.por}{efeitos.tormenta.ricochete ? " (ricochete)" : ""}</p>
+            <p className="efeito-badge">⛈️ por {efeitos.tormenta.por}{efeitos.tormenta.ricochete ? " (ricochete)" : ""}</p>
           )}
           {bateu && <p className="status ok">Meta batida! 🎉</p>}
           <button
@@ -5801,14 +5799,6 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
         </div>
       )}
       {soterrado && tormentado && !flutuante && <NuvensOndasOverlay />}
-      {(tormentado || soterrado) && !flutuante && (cactificado || desertico || soterrado || tormentado) && (
-        <div className="efeitos-stack">
-          {cactificado && <span className="efeito-chip cacto">🌵 Cactificado</span>}
-          {desertico && <span className="efeito-chip deserto">🏜️ Desertificado</span>}
-          {soterrado && <span className="efeito-chip areia">⏳ Soterrado</span>}
-          {tormentado && <span className="efeito-chip raio">⛈️ Tempestade</span>}
-        </div>
-      )}
       {mostrarReivindicar && (
         <button className="link-extra" onClick={() => onReivindicar(membro)}>
           🔑 Este cartão é meu
