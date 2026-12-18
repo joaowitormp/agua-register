@@ -2043,7 +2043,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.79-estilingue-producao";
+const APP_VERSION = "2026-12-18.80-estilingue-regras-atacante";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -7603,6 +7603,34 @@ function AguaTracker() {
     const alvo = dados.members.find((m) => m.id === id);
     if (alvo) usarPoder(estPoder, alvo);
   };
+  /* Regras do ATACANTE (as mesmas do uso por clique / statusPoder, sem o alvo):
+     não ataca cactificado/desertificado, respeita recarga e o "beber antes de
+     cactificar". Barra o armar do estilingue na PRODUÇÃO. */
+  const statusAtacante = (poderId) => {
+    const meuEfeito = (() => {
+      for (const m of meusMembros) {
+        const efs = efeitosDe(m);
+        if (efs.cacto) return "cacto";
+        if (efs.deserto) return "deserto";
+      }
+      return null;
+    })();
+    if (meuEfeito) {
+      const rotulo = { cacto: "cactificado", deserto: "desertificado" }[meuEfeito] || "sob efeito";
+      return { ok: false, motivo: `você está ${rotulo} — bata a meta e se livre disso antes de atacar alguém` };
+    }
+    const RECARGAS = { cacto: 3600000, deserto: 3600000, tempestade: 2 * 3600000, tormenta: 2 * 3600000 };
+    if (RECARGAS[poderId]) {
+      const ultimoUso = Number(localStorage.getItem(`agua-${poderId}-cooldown`) || 0);
+      const resto = RECARGAS[poderId] - (Date.now() - ultimoUso);
+      if (ultimoUso && resto > 0) return { ok: false, motivo: `poder em recarga — libera em ${fmtTempo(resto)}` };
+    }
+    if (poderId === "cacto") {
+      const bebiHoje = meusMembros.some((m) => (registrosHoje[m.id] || 0) > 0 || (extrasHoje[m.id] || 0) > 0);
+      if (!bebiHoje) return { ok: false, motivo: "registre alguma água hoje antes de cactificar" };
+    }
+    return { ok: true, motivo: "" };
+  };
   const estAtivo = !!(estPoder && dados); /* estilingue ativo: teste OU produção */
   const estAtacante = (meusMembros && meusMembros[0]) || (dados && dados.members[0]) || null;
   /* o poder atravessa sem parar quem já está sob ESSE mesmo poder */
@@ -10032,6 +10060,8 @@ function AguaTracker() {
               title={p.nome}
               onClick={() => {
                 setRegrasAbertas(false);
+                const s = statusAtacante(p.id); /* mesmas regras do uso por clique */
+                if (!s.ok) { setToast(`Não dá: ${s.motivo}`); setTimeout(() => setToast(null), 4000); return; }
                 setEstPoder(p.id); /* arma o estilingue (mira e lança) */
               }}
             >
