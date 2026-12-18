@@ -1701,6 +1701,8 @@ canvas.prem-cacos { position: fixed; inset: 0; z-index: 15; pointer-events: none
 .est-dissip { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; pointer-events: none; animation: est-dissip .6s ease-out forwards; }
 @keyframes est-dissip { 0%{transform:scale(.35);opacity:.95} 60%{opacity:.7} 100%{transform:scale(2.4);opacity:0} }
 .est-dica { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 61; background: rgba(11,36,48,.92); color: #EAF6FA; font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 1px solid #1D4458; pointer-events: none; max-width: 92vw; text-align: center; }
+.est-cancelar { position: fixed; top: 14px; right: 14px; z-index: 61; font: inherit; font-size: 12.5px; font-weight: 800; color: #0B3446; background: rgba(255,255,255,.92); border: 1px solid #CBE0E8; border-radius: 999px; padding: 7px 14px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.14); }
+.est-cancelar:hover { background: #fff; }
 .garrafa-olhos.est-atenuada { opacity: .3; filter: saturate(.45); transition: opacity .2s ease; }
 
 /* seleção de vulneráveis clicando nos cards */
@@ -1714,6 +1716,18 @@ canvas.prem-cacos { position: fixed; inset: 0; z-index: 15; pointer-events: none
 .efeitos-stack { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); z-index: 8; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 92%; pointer-events: none; }
 .efeito-chip { background: rgba(8,22,30,.85); color: #fff; font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); white-space: nowrap; box-shadow: 0 2px 7px rgba(0,0,0,.35); }
 .efeito-chip.cacto { background: rgba(26,110,52,.9); } .efeito-chip.deserto { background: rgba(150,100,30,.9); } .efeito-chip.areia { background: rgba(120,86,38,.92); } .efeito-chip.raio { background: rgba(30,60,90,.92); }
+
+/* ===== Aviso "Nova forma de aplicar poder" (popup) ===== */
+.ae-modal { position: relative; width: min(94vw, 520px); background: #fff; border-radius: 22px; box-shadow: 0 26px 70px rgba(11,52,70,.35); padding: 22px 22px 20px; box-sizing: border-box; }
+.ae-fechar { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%; border: none; background: #EEF4F6; color: #5E7E8C; font-size: 18px; font-weight: 800; cursor: pointer; line-height: 1; }
+.ae-selo { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #2F9E44; }
+.ae-tit { font-size: 21px; font-weight: 800; margin: 3px 0 10px; line-height: 1.15; color: #0B3446; }
+.ae-cena { background: #F4F8FA; border: 1px solid #E4EFF4; border-radius: 14px; padding: 8px 8px 6px; }
+.ae-cena svg { width: 100%; height: auto; display: block; }
+.ae-txt { font-size: 14px; line-height: 1.6; color: #345a68; margin: 14px 2px 0; }
+.ae-txt b { color: #0B3446; }
+.ae-ok { margin-top: 18px; width: 100%; border: none; background: #0F8BB0; color: #fff; font: inherit; font-weight: 800; font-size: 14.5px; padding: 12px; border-radius: 12px; cursor: pointer; }
+.ae-ok:hover { background: #0C7696; }
 
 /* seletor de poder do estilingue (painel de teste) */
 .est-poderes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -2029,7 +2043,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.78-estilingue-stack-ordem";
+const APP_VERSION = "2026-12-18.79-estilingue-producao";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2377,6 +2391,95 @@ function ProjetilPoder({ tipo }) {
   return null;
 }
 
+/* Popup "Nova forma de aplicar poder" — aviso do estilingue (1x por pessoa) */
+function AvisoEstilingue({ onFechar }) {
+  return (
+    <div className="modal-fundo" onClick={onFechar}>
+      <div className="ae-modal" role="dialog" aria-label="Nova forma de aplicar poder" onClick={(e) => e.stopPropagation()}>
+        <button className="ae-fechar" aria-label="Fechar" onClick={onFechar}>×</button>
+        <div className="ae-selo">Novidade</div>
+        <h2 className="ae-tit">Nova forma de aplicar poder</h2>
+        <div className="ae-cena">
+          <svg viewBox="0 0 620 230" role="img" aria-label="A bolinha do poder é puxada para trás e acerta a garrafa do 3º card, que vira cacto">
+            <defs>
+              <filter id="ae-sombra" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#0F8BB0" floodOpacity="0.09" />
+              </filter>
+              <symbol id="ae-bottle" viewBox="0 0 92 130">
+                <clipPath id="ae-bclip"><path d="M36 8 h20 v10 c0 4 10 8 12 16 c2 8 2 14 2 30 v50 c0 8 -6 12 -14 12 h-20 c-8 0 -14 -4 -14 -12 v-50 c0 -16 0 -22 2 -30 c2 -8 12 -12 12 -16 z" /></clipPath>
+                <linearGradient id="ae-agua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#41C9E6" /><stop offset="1" stopColor="#0F8BB0" /></linearGradient>
+                <g clipPath="url(#ae-bclip)"><rect x="0" y="74" width="92" height="50" fill="url(#ae-agua)" /></g>
+                <path d="M36 8 h20 v10 c0 4 10 8 12 16 c2 8 2 14 2 30 v50 c0 8 -6 12 -14 12 h-20 c-8 0 -14 -4 -14 -12 v-50 c0 -16 0 -22 2 -30 c2 -8 12 -12 12 -16 z" fill="none" stroke="#0B3446" strokeWidth="3" strokeLinejoin="round" />
+                <rect x="33" y="1" width="26" height="9" rx="3" fill="#0B3446" />
+              </symbol>
+              <symbol id="ae-cacto" viewBox="0 0 92 130">
+                <ellipse cx="46" cy="118" rx="26" ry="7" fill="#E8D5A3" />
+                <path d="M46 116V44" stroke="#2F9E44" strokeWidth="18" strokeLinecap="round" />
+                <path d="M46 78 H30 a9 9 0 0 1 -9 -9 V58" stroke="#2F9E44" strokeWidth="12" strokeLinecap="round" fill="none" />
+                <path d="M46 92 H62 a9 9 0 0 0 9 -9 V70" stroke="#2F9E44" strokeWidth="12" strokeLinecap="round" fill="none" />
+                <path d="M40 55 l-5 -3 M52 65 l5 -3 M42 85 l-5 3 M52 100 l5 3" stroke="#1E7A33" strokeWidth="2" strokeLinecap="round" />
+                <circle cx="46" cy="38" r="4" fill="#E64980" />
+              </symbol>
+            </defs>
+            <g>
+              <g>
+                <rect x="20" y="40" width="180" height="150" rx="16" fill="#fff" stroke="#D8ECF3" strokeWidth="1.5" filter="url(#ae-sombra)" />
+                <rect x="36" y="58" width="96" height="12" rx="6" fill="#E7EFF3" />
+                <use href="#ae-bottle" x="36" y="84" width="48" height="68" />
+                <rect x="98" y="92" width="72" height="18" rx="5" fill="#D7E7EE" />
+                <rect x="98" y="118" width="52" height="10" rx="5" fill="#E7EFF3" />
+              </g>
+              <g>
+                <rect x="220" y="40" width="180" height="150" rx="16" fill="#fff" stroke="#D8ECF3" strokeWidth="1.5" filter="url(#ae-sombra)" />
+                <rect x="236" y="58" width="96" height="12" rx="6" fill="#E7EFF3" />
+                <use href="#ae-bottle" x="236" y="84" width="48" height="68" />
+                <rect x="298" y="92" width="72" height="18" rx="5" fill="#D7E7EE" />
+                <rect x="298" y="118" width="52" height="10" rx="5" fill="#E7EFF3" />
+              </g>
+              <g>
+                <rect x="420" y="40" width="180" height="150" rx="16" fill="#fff" stroke="#D8ECF3" strokeWidth="1.5" filter="url(#ae-sombra)" />
+                <rect x="436" y="58" width="96" height="12" rx="6" fill="#E7EFF3" />
+                <use href="#ae-bottle" x="436" y="84" width="48" height="68">
+                  <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.42;0.46;0.92;1" dur="4.6s" repeatCount="indefinite" />
+                </use>
+                <g opacity="0">
+                  <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.42;0.47;0.88;0.95;1" dur="4.6s" repeatCount="indefinite" />
+                  <animateTransform attributeName="transform" type="translate" additive="sum" values="0 8;0 8;0 -3;0 0;0 0" keyTimes="0;0.42;0.48;0.54;1" dur="4.6s" repeatCount="indefinite" />
+                  <use href="#ae-cacto" x="430" y="68" width="60" height="85" />
+                </g>
+                <rect x="498" y="92" width="72" height="18" rx="5" fill="#D7E7EE" />
+                <rect x="498" y="118" width="52" height="10" rx="5" fill="#E7EFF3" />
+              </g>
+            </g>
+            <path d="M86 142 Q 300 24 460 126" fill="none" stroke="#2F9E44" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 11" opacity="0">
+              <animate attributeName="opacity" values="0;0;.9;.9;0;0" keyTimes="0;0.13;0.19;0.44;0.52;1" dur="4.6s" repeatCount="indefinite" />
+            </path>
+            <circle cx="460" cy="128" r="5" fill="none" stroke="#2F9E44" strokeWidth="2.5" opacity="0">
+              <animate attributeName="r" values="5;5;46" keyTimes="0;0.42;0.52" dur="4.6s" repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0;0;.55;0" keyTimes="0;0.42;0.44;0.54" dur="4.6s" repeatCount="indefinite" />
+            </circle>
+            <g>
+              <animateMotion dur="4.6s" repeatCount="indefinite" rotate="0" calcMode="linear"
+                path="M112 124 L86 142 Q 300 24 460 126" keyPoints="0;0.061;0.061;1;1" keyTimes="0;0.18;0.24;0.42;1" />
+              <g transform="scale(0.82) translate(-17,-17)">
+                <animate attributeName="opacity" values="1;1;1;0;0;1" keyTimes="0;0.40;0.42;0.43;0.99;1" dur="4.6s" repeatCount="indefinite" />
+                <g stroke="#1E7A38" strokeWidth="1.1" strokeLinecap="round"><line x1="28.20" y1="17.00" x2="33.20" y2="17.00"/><line x1="27.75" y1="20.16" x2="32.54" y2="21.56"/><line x1="26.42" y1="23.06" x2="30.63" y2="25.76"/><line x1="24.33" y1="25.46" x2="27.61" y2="29.24"/><line x1="21.65" y1="27.19" x2="23.73" y2="31.74"/><line x1="18.59" y1="28.09" x2="19.31" y2="33.04"/><line x1="15.41" y1="28.09" x2="14.69" y2="33.04"/><line x1="12.35" y1="27.19" x2="10.27" y2="31.74"/><line x1="9.67" y1="25.46" x2="6.39" y2="29.24"/><line x1="7.58" y1="23.06" x2="3.37" y2="25.76"/><line x1="6.25" y1="20.16" x2="1.46" y2="21.56"/><line x1="5.80" y1="17.00" x2="0.80" y2="17.00"/><line x1="6.25" y1="13.84" x2="1.46" y2="12.44"/><line x1="7.58" y1="10.94" x2="3.37" y2="8.24"/><line x1="9.67" y1="8.54" x2="6.39" y2="4.76"/><line x1="12.35" y1="6.81" x2="10.27" y2="2.26"/><line x1="15.41" y1="5.91" x2="14.69" y2="0.96"/><line x1="18.59" y1="5.91" x2="19.31" y2="0.96"/><line x1="21.65" y1="6.81" x2="23.73" y2="2.26"/><line x1="24.33" y1="8.54" x2="27.61" y2="4.76"/><line x1="26.42" y1="10.94" x2="30.63" y2="8.24"/><line x1="27.75" y1="13.84" x2="32.54" y2="12.44"/></g>
+                <circle cx="17" cy="17" r="11.5" fill="#2FA24E" stroke="#1E7A38" strokeWidth="1" />
+                <path d="M17 6.5 V27.5" stroke="#248B42" strokeWidth="1" opacity="0.7" />
+                <path d="M12.3 7.6 V26.4" stroke="#248B42" strokeWidth="0.9" opacity="0.55" />
+                <path d="M21.7 7.6 V26.4" stroke="#248B42" strokeWidth="0.9" opacity="0.55" />
+                <circle cx="13.2" cy="13" r="2.6" fill="rgba(255,255,255,.4)" />
+              </g>
+            </g>
+          </svg>
+        </div>
+        <p className="ae-txt">O poder selecionado fica <b>ao lado de sua garrafa</b>. Puxe-o para trás calculando a <b>força de arremesso</b> e a <b>mira no alvo</b>. Somente <b>alvos vulneráveis</b> sofrem com o acerto.</p>
+        <button className="ae-ok" onClick={onFechar}>Entendi</button>
+      </div>
+    </div>
+  );
+}
+
 /* Seleção de vulneráveis: clique nos cards, 1 por 1, p/ marcar/desmarcar */
 function VulnSelectOverlay({ membros, vulnSize, onToggle, onClose }) {
   const onDown = (e) => {
@@ -2400,7 +2503,7 @@ function VulnSelectOverlay({ membros, vulnSize, onToggle, onClose }) {
 
 /* Overlay de mira + física (estilingue). Origem = garrafa do atacante.
    Puxa para trás e solta; gravidade; colisão só na garrafa; parede dissipa. */
-function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero, atravessar, onConcluir }) {
+function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero, atravessar, onConcluir, onCancelar }) {
   const rootRef = React.useRef(null);
   const projRef = React.useRef(null);
   const dotsRef = React.useRef(null);
@@ -2564,7 +2667,10 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <svg className="est-svg"><path ref={bandaRef} className="est-banda" /><g ref={dotsRef} /></svg>
       <div ref={projRef} className="est-proj"><ProjetilPoder tipo={poder} /></div>
-      <div className="est-dica">Segure na garrafa, puxe para trás e solte — volte à origem para cancelar o lançamento</div>
+      <div className="est-dica">Segure na garrafa, puxe para trás e solte — mire no alvo</div>
+      {onCancelar && (
+        <button className="est-cancelar" onPointerDown={(e) => { e.stopPropagation(); onCancelar(); }}>✕ cancelar</button>
+      )}
     </div>
   );
 }
@@ -6209,6 +6315,8 @@ function AguaTracker() {
   const [modoVuln, setModoVuln] = useState(false); // teste: modo "clicar cards p/ marcar vulnerável"
   const [ordemTick, setOrdemTick] = useState(0); // força re-render quando a ordem atrasada é confirmada
   const ordemRef = React.useRef({ comprometida: null, alvo: null, timer: 0 }); // reposiciona 1s após aplicar
+  const [avisoEstilingue, setAvisoEstilingue] = useState(false); // popup "Nova forma de aplicar poder"
+  const avisoRef = React.useRef(false); // garante o gatilho 1x por carregamento
   const [testeOculto, setTesteOculto] = useState(false); // barra de teste recolhida
   useEffect(() => { const id = setInterval(() => setTickExpr((t) => t + 1), 20000); return () => clearInterval(id); }, []);
   const [editando, setEditando] = useState(null); // membro em edição (só o próprio cartão)
@@ -7025,6 +7133,13 @@ function AguaTracker() {
       minhasConquistas.has(p.conquista) ||
       meusRoubos.some((r) => r.poder === p.id)
   );
+  /* Popup do estilingue: aparece 1x para quem tem (ou obtém) um poder */
+  if (!avisoRef.current && !testeAtivo && meusPoderes.length > 0) {
+    avisoRef.current = true;
+    let visto = false;
+    try { visto = !!localStorage.getItem("agua-estilingue-visto"); } catch (e) {}
+    if (!visto) setTimeout(() => setAvisoEstilingue(true), 500);
+  }
   /* Dados variáveis do próprio usuário para as frases com números: litros
      acumulados e semanas seguidas no 1º lugar (o maior entre os cartões
      dele). {LITROS} vira "63 litros"; {SEMANAS} vira "3 semanas"/"1 semana". */
@@ -7478,12 +7593,17 @@ function AguaTracker() {
     setTimeout(() => setCartaRisada((c) => (c && c.id === id ? null : c)), 20000);
   };
   const resolverEst = (id, cls) => {
-    if (cls === "imune") { rirImune(id); return; }
-    /* carta e vulnerável caem no mesmo caminho: aplicarPoderTeste já roteia a
-       carta para a adivinhação (sem revelar) e aplica nos demais. */
-    aplicarPoderTeste(estPoder, id);
+    if (cls === "imune") { rirImune(id); return; } /* hidratado: dissipa + riso */
+    if (testeAtivo) {
+      /* sandbox: aplica direto (aplicarPoderTeste já roteia a carta p/ adivinhação) */
+      aplicarPoderTeste(estPoder, id);
+      return;
+    }
+    /* produção: caminho REAL — regras de servidor, recarga, seca e carta */
+    const alvo = dados.members.find((m) => m.id === id);
+    if (alvo) usarPoder(estPoder, alvo);
   };
-  const estAtivo = !!(testeAtivo && estPoder && dados);
+  const estAtivo = !!(estPoder && dados); /* estilingue ativo: teste OU produção */
   const estAtacante = (meusMembros && meusMembros[0]) || (dados && dados.members[0]) || null;
   /* o poder atravessa sem parar quem já está sob ESSE mesmo poder */
   const atravessaEst = (id) => {
@@ -9912,7 +10032,7 @@ function AguaTracker() {
               title={p.nome}
               onClick={() => {
                 setRegrasAbertas(false);
-                setPoderAberto(p.id);
+                setEstPoder(p.id); /* arma o estilingue (mira e lança) */
               }}
             >
               {p.icone} {p.nome}
@@ -10749,6 +10869,13 @@ function AguaTracker() {
         </div>
       )}
 
+      {avisoEstilingue && (
+        <AvisoEstilingue onFechar={() => {
+          setAvisoEstilingue(false);
+          try { localStorage.setItem("agua-estilingue-visto", "1"); } catch (e) {}
+        }} />
+      )}
+
       {estAtivo && estAtacante && !modoVuln && (
         <EstilingueOverlay
           attackerId={estAtacante.id}
@@ -10758,7 +10885,8 @@ function AguaTracker() {
           onResolver={resolverEst}
           atravessar={atravessaEst}
           onConcluir={() => setEstPoder(null)}
-          onSemAcelero={() => setToast("🧪 Sem força pra lançar — o poder voltou pra origem. Puxe de novo.")}
+          onCancelar={() => setEstPoder(null)}
+          onSemAcelero={() => setToast("Sem força pra lançar — o poder voltou pra origem. Puxe de novo.")}
         />
       )}
 
