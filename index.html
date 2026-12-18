@@ -598,17 +598,23 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 .barra-poderes {
   position: fixed; bottom: 14px; left: 0; right: 0; margin: 0 auto;
   width: max-content; max-width: calc(100vw - 24px);
-  display: flex; gap: 8px; z-index: 55; box-sizing: border-box;
+  display: flex; gap: 8px; z-index: 62; box-sizing: border-box; /* acima do overlay do estilingue (z60) p/ o cancelar funcionar */
   background: #FFFFFF; border: 1px solid #E4D3A8; border-radius: 99px;
   padding: 8px 10px; box-shadow: 0 8px 24px rgba(11, 52, 70, 0.18);
-  overflow-x: auto;
+  overflow-x: visible;
 }
 .poder {
+  position: relative; overflow: visible;
   border: 1px solid #D9B87C; background: #FDF6E3; color: #7A5A10;
   border-radius: 99px; padding: 8px 14px; font-family: inherit;
   font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .poder:hover { background: #F7EAC8; }
+/* poder selecionado (estilingue armado): camada vermelha 20% + X para cancelar */
+.poder.poder-sel { border-color: #ff6a6a; }
+.poder .poder-red { position: absolute; inset: 0; background: #ff2a2a; opacity: .2; border-radius: 99px; pointer-events: none; }
+.poder .poder-rotulo { position: relative; z-index: 1; }
+.poder .poder-x { position: absolute; top: -7px; right: -6px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; background: #ff3b3b; color: #fff; font-size: 12px; font-weight: 900; line-height: 20px; text-align: center; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,.2); }
 .poder.massa { border-color: #9FD3E4; background: #EAF6FA; color: #0B5A73; }
 .poder.massa:hover { background: #D8EEF6; }
 .app.com-poderes { padding-bottom: 130px; }
@@ -2043,7 +2049,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.80-estilingue-regras-atacante";
+const APP_VERSION = "2026-12-18.81-estilingue-cancelar-botao";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2667,10 +2673,6 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <svg className="est-svg"><path ref={bandaRef} className="est-banda" /><g ref={dotsRef} /></svg>
       <div ref={projRef} className="est-proj"><ProjetilPoder tipo={poder} /></div>
-      <div className="est-dica">Segure na garrafa, puxe para trás e solte — mire no alvo</div>
-      {onCancelar && (
-        <button className="est-cancelar" onPointerDown={(e) => { e.stopPropagation(); onCancelar(); }}>✕ cancelar</button>
-      )}
     </div>
   );
 }
@@ -10056,16 +10058,19 @@ function AguaTracker() {
           {meusPoderes.map((p) => (
             <button
               key={p.id}
-              className="poder"
-              title={p.nome}
+              className={`poder ${estPoder === p.id ? "poder-sel" : ""}`}
+              title={estPoder === p.id ? "Cancelar o poder" : p.nome}
               onClick={() => {
                 setRegrasAbertas(false);
+                if (estPoder === p.id) { setEstPoder(null); return; } /* cancelar no próprio botão */
                 const s = statusAtacante(p.id); /* mesmas regras do uso por clique */
                 if (!s.ok) { setToast(`Não dá: ${s.motivo}`); setTimeout(() => setToast(null), 4000); return; }
                 setEstPoder(p.id); /* arma o estilingue (mira e lança) */
               }}
             >
-              {p.icone} {p.nome}
+              {estPoder === p.id && <span className="poder-red" aria-hidden="true" />}
+              <span className="poder-rotulo">{p.icone} {p.nome}</span>
+              {estPoder === p.id && <span className="poder-x" aria-hidden="true">✕</span>}
             </button>
           ))}
         </div>
@@ -10915,7 +10920,6 @@ function AguaTracker() {
           onResolver={resolverEst}
           atravessar={atravessaEst}
           onConcluir={() => setEstPoder(null)}
-          onCancelar={() => setEstPoder(null)}
           onSemAcelero={() => setToast("Sem força pra lançar — o poder voltou pra origem. Puxe de novo.")}
         />
       )}
