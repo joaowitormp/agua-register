@@ -1703,6 +1703,13 @@ canvas.prem-cacos { position: fixed; inset: 0; z-index: 15; pointer-events: none
 .est-dica { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9991; background: rgba(11,36,48,.92); color: #EAF6FA; font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 1px solid #1D4458; pointer-events: none; max-width: 92vw; text-align: center; }
 .garrafa-olhos.est-atenuada { opacity: .3; filter: saturate(.45); transition: opacity .2s ease; }
 
+/* seleção de vulneráveis clicando nos cards */
+.est-vsel { position: fixed; inset: 0; z-index: 9993; cursor: pointer; background: rgba(8,22,30,.14); }
+.est-vsel-dica { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 9994; background: rgba(11,36,48,.95); color: #EAF6FA; font-size: 12.5px; font-weight: 700; padding: 9px 14px; border-radius: 999px; border: 1px solid #1D4458; display: flex; align-items: center; gap: 12px; max-width: 94vw; }
+.est-vsel-ok { font: inherit; font-size: 12px; font-weight: 800; color: #04121a; background: #58d0ec; border: none; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.cartao.est-forcado { outline: 2px dashed #ff6a6a; outline-offset: 2px; }
+.cartao.est-forcado::after { content: "🎯 vulnerável"; position: absolute; top: 6px; right: 6px; background: #ff5a5a; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .2px; padding: 2px 7px; border-radius: 999px; z-index: 8; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+
 /* seletor de poder do estilingue (painel de teste) */
 .est-poderes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .est-pbtn { position: relative; font: inherit; font-size: 12px; font-weight: 800; color: #EAF6FA; background: #163A4C; border: 1px solid #27576E; border-radius: 10px; padding: 9px 6px 8px; cursor: pointer; overflow: visible; display: flex; flex-direction: column; align-items: center; gap: 5px; }
@@ -2017,7 +2024,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.76-estilingue-regras-visual";
+const APP_VERSION = "2026-12-18.77-estilingue-ajustes";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2365,9 +2372,30 @@ function ProjetilPoder({ tipo }) {
   return null;
 }
 
+/* Seleção de vulneráveis: clique nos cards, 1 por 1, p/ marcar/desmarcar */
+function VulnSelectOverlay({ membros, vulnSize, onToggle, onClose }) {
+  const onDown = (e) => {
+    const x = e.clientX, y = e.clientY;
+    for (const id of membros) {
+      const el = document.getElementById("card-" + id);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { onToggle(id); return; }
+    }
+  };
+  return (
+    <div className="est-vsel" onPointerDown={onDown}>
+      <div className="est-vsel-dica" onPointerDown={(e) => e.stopPropagation()}>
+        <span>Clique nos cards p/ marcar quem fica <b>vulnerável</b> · <b>{vulnSize}</b> marcado(s)</span>
+        <button className="est-vsel-ok" onPointerDown={(e) => { e.stopPropagation(); onClose(); }}>Concluir</button>
+      </div>
+    </div>
+  );
+}
+
 /* Overlay de mira + física (estilingue). Origem = garrafa do atacante.
    Puxa para trás e solta; gravidade; colisão só na garrafa; parede dissipa. */
-function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero, atravessar, podeLancar, onBloqueado }) {
+function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero, atravessar }) {
   const rootRef = React.useRef(null);
   const projRef = React.useRef(null);
   const dotsRef = React.useRef(null);
@@ -2391,7 +2419,8 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
   const definirOrigem = () => {
     const s = st.current;
     const r = bottleRect(attackerId);
-    s.O = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight * 0.72 };
+    /* a bola fica um pouco à FRENTE da garrafa (acima do topo dela), não dentro */
+    s.O = r ? { x: r.left + r.width / 2, y: r.top - Math.max(14, r.height * 0.12) } : { x: window.innerWidth / 2, y: window.innerHeight * 0.68 };
     s.P = { x: s.O.x, y: s.O.y };
     posProj(s.O.x, s.O.y);
   };
@@ -2407,7 +2436,7 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
     const s = st.current;
     if (s.mode !== "aim") { aimRafRef.current = 0; return; }
     const pts = trajRef.current, g = dotsRef.current;
-    faseRef.current = (faseRef.current + 0.012) % 1;
+    faseRef.current = (faseRef.current + 0.0032) % 1; /* bem mais devagar */
     if (g && pts.length > 1) {
       const filhos = g.childNodes;
       for (let k = 0; k < filhos.length; k++) {
@@ -2496,9 +2525,6 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
     const pull = Math.hypot(s.P.x - s.O.x, s.P.y - s.O.y);
     limparPreview();
     if (pull < MINPULL) { s.mode = "idle"; posProj(s.O.x, s.O.y); onSemAcelero && onSemAcelero(); return; }
-    /* regras de tempo: recarga / elegibilidade do atacante */
-    const lib = podeLancar ? podeLancar() : { ok: true };
-    if (!lib.ok) { s.mode = "idle"; posProj(s.O.x, s.O.y); onBloqueado && onBloqueado(lib.motivo); return; }
     s.x = s.O.x; s.y = s.O.y;
     s.vx = (s.O.x - s.P.x) * K; s.vy = (s.O.y - s.P.y) * K;
     s.moved = 0; s.mode = "fly"; s.last = performance.now(); s.t0 = s.last;
@@ -5321,7 +5347,7 @@ function CartaAdivinhacao({ poderId, alvoNome, candidatos, onPalpite }) {
   );
 }
 
-function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoSupremo = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false, quebrandoCarta = false, chegandoCarta = false, preAnim = null, atenuado = false }) {
+function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mostrarSino, alertando, avisoVuln = null, avisoSupremo = null, efeitos = {}, noivo, selos = [], garrafaId = "padrao", garrafasDono = ["padrao"], onTrocarGarrafa, creditoGarrafa = 0, onEscolherGarrafa, rei = false, conquistaRei = false, podeEditar, mostrarReivindicar, onSino, onExtra, onEditar, onReivindicar, onConquistas, onHistorico, onBeber, onDesfazer, onRemover, flutuante = false, forcarEmped = false, quebrandoCarta = false, chegandoCarta = false, preAnim = null, atenuado = false, forcadoVuln = false }) {
   const [confirmando, setConfirmando] = useState(false);
   const [avisoFechado, setAvisoFechado] = useState(false);
   const [menuAberto, setMenuAberto] = useState(false);
@@ -5373,7 +5399,7 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
   return (
     <div
       id={flutuante ? undefined : `card-${membro.id}`}
-      className={`cartao ${flutuante ? "cartao-flutuante" : ""} ${dono && !flutuante ? "meu" : ""} ${alertando ? "alertando" : ""} ${desertico ? "desertico" : ""} ${soterrado ? "soterrado" : ""} ${tormentado ? "tormentado" : ""} ${noivo ? "noivo" : ""}`}
+      className={`cartao ${flutuante ? "cartao-flutuante" : ""} ${dono && !flutuante ? "meu" : ""} ${alertando ? "alertando" : ""} ${desertico ? "desertico" : ""} ${soterrado ? "soterrado" : ""} ${tormentado ? "tormentado" : ""} ${noivo ? "noivo" : ""} ${forcadoVuln ? "est-forcado" : ""}`}
     >
       {rei && !noivo && <BastaoRei />}
       {quebrandoCarta && <CartaRompe />}
@@ -6173,7 +6199,7 @@ function AguaTracker() {
   const [tSupremo, setTSupremo] = useState(false); // ambiente de teste: aplicar como poder CARREGADO (supremo)
   const [estPoder, setEstPoder] = useState(null); // modo estilingue (teste/João): poder selecionado para lançar (null = nenhum)
   const [vulnTeste, setVulnTeste] = useState(() => new Set()); // teste: usuários forçados vulneráveis
-  const estCdRef = React.useRef({}); // teste: recarga local por poder (não mexe no cooldown real)
+  const [modoVuln, setModoVuln] = useState(false); // teste: modo "clicar cards p/ marcar vulnerável"
   const [testeOculto, setTesteOculto] = useState(false); // barra de teste recolhida
   useEffect(() => { const id = setInterval(() => setTickExpr((t) => t + 1), 20000); return () => clearInterval(id); }, []);
   const [editando, setEditando] = useState(null); // membro em edição (só o próprio cartão)
@@ -7426,32 +7452,6 @@ function AguaTracker() {
     /* carta e vulnerável caem no mesmo caminho: aplicarPoderTeste já roteia a
        carta para a adivinhação (sem revelar) e aplica nos demais. */
     aplicarPoderTeste(estPoder, id);
-    /* aplicou de fato → entra em recarga (regra de tempo), só no sandbox */
-    estCdRef.current[estPoder] = Date.now();
-  };
-  /* Regras de tempo do lançamento (recarga + elegibilidade do atacante),
-     espelhando o statusPoder real, mas com recarga local do teste. */
-  const RECARGAS_EST = { cacto: 3600000, deserto: 3600000, tempestade: 2 * 3600000, tormenta: 2 * 3600000 };
-  const statusLancamento = () => {
-    const poder = estPoder;
-    if (!poder) return { ok: false, motivo: "escolha um poder" };
-    /* atacante sob efeito que impede atacar */
-    const eu = estAtacante;
-    if (eu) {
-      const efs = efeitosDe(eu);
-      if (efs.cacto) return { ok: false, motivo: "você está cactificado — bata a meta antes de atacar" };
-      if (efs.deserto) return { ok: false, motivo: "você está desertificado — bata a meta antes de atacar" };
-    }
-    /* recarga (local do sandbox) */
-    const ult = estCdRef.current[poder] || 0;
-    const resto = RECARGAS_EST[poder] - (Date.now() - ult);
-    if (ult && resto > 0) return { ok: false, motivo: `poder em recarga — libera em ${fmtTempo(resto)}` };
-    /* cacto exige ter registrado água hoje */
-    if (poder === "cacto") {
-      const bebi = meusMembros.some((m) => (registrosHoje[m.id] || 0) > 0 || (extrasHoje[m.id] || 0) > 0);
-      if (!bebi) return { ok: false, motivo: "registre alguma água hoje antes de cactificar" };
-    }
-    return { ok: true, motivo: "" };
   };
   const estAtivo = !!(testeAtivo && estPoder && dados);
   const estAtacante = (meusMembros && meusMembros[0]) || (dados && dados.members[0]) || null;
@@ -9365,6 +9365,7 @@ function AguaTracker() {
               chegandoCarta={!!(cartaChega && cartaChega.id === m.id)}
               preAnim={preAnim && preAnim.id === m.id ? preAnim.poder : null}
               atenuado={estAtivo && estAtacante && m.id !== estAtacante.id && !protegidoPorCarta(m.id) && !vulneravelAo(m, estPoder)}
+              forcadoVuln={(estAtivo || modoVuln) && vulnTeste.has(m.id)}
             />
           );
         })}
@@ -10718,7 +10719,7 @@ function AguaTracker() {
         </div>
       )}
 
-      {estAtivo && estAtacante && (
+      {estAtivo && estAtacante && !modoVuln && (
         <EstilingueOverlay
           attackerId={estAtacante.id}
           poder={estPoder}
@@ -10726,9 +10727,16 @@ function AguaTracker() {
           classificar={classificarEst}
           onResolver={resolverEst}
           atravessar={atravessaEst}
-          podeLancar={statusLancamento}
-          onBloqueado={(m) => setToast("🧪 Não dá: " + m)}
           onSemAcelero={() => setToast("🧪 Sem força pra lançar — o poder voltou pra origem. Puxe de novo.")}
+        />
+      )}
+
+      {testeAtivo && modoVuln && dados && (
+        <VulnSelectOverlay
+          membros={dados.members.map((m) => m.id)}
+          vulnSize={vulnTeste.size}
+          onToggle={(id) => setVulnTeste((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; })}
+          onClose={() => setModoVuln(false)}
         />
       )}
 
@@ -10793,12 +10801,8 @@ function AguaTracker() {
 
           <div className="teste-grupo">
             <span className="teste-sub">🎯 Vulnerabilidade (p/ estilingue)</span>
-            <button className="teste-btn2" onClick={() => {
-              const id = tAlvo || (dados.members[0] && dados.members[0].id);
-              if (!id) return;
-              setVulnTeste((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-            }}>
-              {vulnTeste.has(tAlvo || (dados.members[0] && dados.members[0].id)) ? "✓ Alvo vulnerável (clique p/ tirar)" : "Deixar Alvo vulnerável"}
+            <button className="teste-btn2" onClick={() => setModoVuln((v) => !v)}>
+              {modoVuln ? "✓ Concluir seleção nos cards" : "Marcar vulneráveis nos cards (1 por 1)"}
             </button>
             {vulnTeste.size > 0 && (
               <button className="teste-btn2" onClick={() => setVulnTeste(new Set())}>Tirar vulnerabilidade de todos ({vulnTeste.size})</button>
