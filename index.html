@@ -1693,22 +1693,27 @@ canvas.prem-cacos { position: fixed; inset: 0; z-index: 15; pointer-events: none
 @media (prefers-reduced-motion: reduce){.bk-pb,.bk-rb,.bk-bolha,.bk-bolha-s,.bk-plume{animation:none}.bk-pb,.bk-rb{opacity:0}}
 
 /* ===== Modo Estilingue — lançar poderes (ambiente de teste) ===== */
-.est-overlay { position: fixed; inset: 0; z-index: 9990; touch-action: none; cursor: crosshair; }
+.est-overlay { position: fixed; inset: 0; z-index: 60; touch-action: none; cursor: crosshair; } /* abaixo dos modais (z70) e do painel (z9995) */
 .est-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .est-banda { fill: none; stroke: rgba(255,255,255,.4); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 5 7; }
 .est-dot { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); }
 .est-proj { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -18px 0 0 -18px; pointer-events: none; will-change: transform; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
 .est-dissip { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; pointer-events: none; animation: est-dissip .6s ease-out forwards; }
 @keyframes est-dissip { 0%{transform:scale(.35);opacity:.95} 60%{opacity:.7} 100%{transform:scale(2.4);opacity:0} }
-.est-dica { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9991; background: rgba(11,36,48,.92); color: #EAF6FA; font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 1px solid #1D4458; pointer-events: none; max-width: 92vw; text-align: center; }
+.est-dica { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 61; background: rgba(11,36,48,.92); color: #EAF6FA; font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 1px solid #1D4458; pointer-events: none; max-width: 92vw; text-align: center; }
 .garrafa-olhos.est-atenuada { opacity: .3; filter: saturate(.45); transition: opacity .2s ease; }
 
 /* seleção de vulneráveis clicando nos cards */
-.est-vsel { position: fixed; inset: 0; z-index: 9993; cursor: pointer; background: rgba(8,22,30,.14); }
-.est-vsel-dica { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 9994; background: rgba(11,36,48,.95); color: #EAF6FA; font-size: 12.5px; font-weight: 700; padding: 9px 14px; border-radius: 999px; border: 1px solid #1D4458; display: flex; align-items: center; gap: 12px; max-width: 94vw; }
+.est-vsel { position: fixed; inset: 0; z-index: 62; cursor: pointer; background: rgba(8,22,30,.14); }
+.est-vsel-dica { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 63; background: rgba(11,36,48,.95); color: #EAF6FA; font-size: 12.5px; font-weight: 700; padding: 9px 14px; border-radius: 999px; border: 1px solid #1D4458; display: flex; align-items: center; gap: 12px; max-width: 94vw; }
 .est-vsel-ok { font: inherit; font-size: 12px; font-weight: 800; color: #04121a; background: #58d0ec; border: none; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
 .cartao.est-forcado { outline: 2px dashed #ff6a6a; outline-offset: 2px; }
-.cartao.est-forcado::after { content: "🎯 vulnerável"; position: absolute; top: 6px; right: 6px; background: #ff5a5a; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .2px; padding: 2px 7px; border-radius: 999px; z-index: 8; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.cartao.est-forcado::after { content: "🎯 vulnerável"; position: absolute; top: 6px; right: 6px; background: #ff5a5a; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .2px; padding: 2px 7px; border-radius: 999px; z-index: 9; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+
+/* Efeitos empilhados: explícitos ACIMA da água/areia da tempestade/soterramento */
+.efeitos-stack { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); z-index: 8; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 92%; pointer-events: none; }
+.efeito-chip { background: rgba(8,22,30,.85); color: #fff; font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); white-space: nowrap; box-shadow: 0 2px 7px rgba(0,0,0,.35); }
+.efeito-chip.cacto { background: rgba(26,110,52,.9); } .efeito-chip.deserto { background: rgba(150,100,30,.9); } .efeito-chip.areia { background: rgba(120,86,38,.92); } .efeito-chip.raio { background: rgba(30,60,90,.92); }
 
 /* seletor de poder do estilingue (painel de teste) */
 .est-poderes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -2024,7 +2029,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.77-estilingue-ajustes";
+const APP_VERSION = "2026-12-18.78-estilingue-stack-ordem";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2395,7 +2400,7 @@ function VulnSelectOverlay({ membros, vulnSize, onToggle, onClose }) {
 
 /* Overlay de mira + física (estilingue). Origem = garrafa do atacante.
    Puxa para trás e solta; gravidade; colisão só na garrafa; parede dissipa. */
-function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero, atravessar }) {
+function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero, atravessar, onConcluir }) {
   const rootRef = React.useRef(null);
   const projRef = React.useRef(null);
   const dotsRef = React.useRef(null);
@@ -2466,14 +2471,8 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
     root.appendChild(d);
     setTimeout(() => { d.remove(); }, 640);
   };
-  const rearmar = () => {
-    setTimeout(() => {
-      if (!vivoRef.current) return;
-      const s = st.current; s.mode = "idle";
-      if (projRef.current) projRef.current.style.opacity = "1";
-      definirOrigem();
-    }, 720);
-  };
+  /* após um lançamento, sai do modo lançador (deseleciona o poder) */
+  const concluir = () => { setTimeout(() => { if (onConcluir) onConcluir(); }, 450); };
   const fim = () => { const s = st.current; s.mode = "done"; cancelAnimationFrame(rafRef.current); if (projRef.current) projRef.current.style.opacity = "0"; };
 
   const passo = (ts) => {
@@ -2484,7 +2483,7 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
     s.moved += Math.hypot(nx - s.x, ny - s.y); s.x = nx; s.y = ny; posProj(s.x, s.y);
     const W = window.innerWidth, H = window.innerHeight;
     if (s.x < -10 || s.x > W + 10 || s.y > H + 10 || s.y < -240 || (ts - s.t0) > 4500) {
-      fim(); dissipar(clamp(s.x, 4, W - 4), clamp(s.y, 4, H - 4)); rearmar(); return;
+      fim(); dissipar(clamp(s.x, 4, W - 4), clamp(s.y, 4, H - 4)); concluir(); return;
     }
     if (s.moved > 28) {
       for (const id of alvos) {
@@ -2495,7 +2494,7 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
           fim();
           if (cls !== "carta") dissipar(s.x, s.y);
           onResolver(id, cls);
-          rearmar();
+          concluir();
           return;
         }
       }
@@ -5678,6 +5677,14 @@ function CartaoMembro({ membro, expr, tremorOlhos, count, extraMl = 0, dono, mos
         </div>
       )}
       {soterrado && tormentado && !flutuante && <NuvensOndasOverlay />}
+      {(tormentado || soterrado) && !flutuante && (cactificado || desertico || soterrado || tormentado) && (
+        <div className="efeitos-stack">
+          {cactificado && <span className="efeito-chip cacto">🌵 Cactificado</span>}
+          {desertico && <span className="efeito-chip deserto">🏜️ Desertificado</span>}
+          {soterrado && <span className="efeito-chip areia">⏳ Soterrado</span>}
+          {tormentado && <span className="efeito-chip raio">⛈️ Tempestade</span>}
+        </div>
+      )}
       {mostrarReivindicar && (
         <button className="link-extra" onClick={() => onReivindicar(membro)}>
           🔑 Este cartão é meu
@@ -6200,6 +6207,8 @@ function AguaTracker() {
   const [estPoder, setEstPoder] = useState(null); // modo estilingue (teste/João): poder selecionado para lançar (null = nenhum)
   const [vulnTeste, setVulnTeste] = useState(() => new Set()); // teste: usuários forçados vulneráveis
   const [modoVuln, setModoVuln] = useState(false); // teste: modo "clicar cards p/ marcar vulnerável"
+  const [ordemTick, setOrdemTick] = useState(0); // força re-render quando a ordem atrasada é confirmada
+  const ordemRef = React.useRef({ comprometida: null, alvo: null, timer: 0 }); // reposiciona 1s após aplicar
   const [testeOculto, setTesteOculto] = useState(false); // barra de teste recolhida
   useEffect(() => { const id = setInterval(() => setTickExpr((t) => t + 1), 20000); return () => clearInterval(id); }, []);
   const [editando, setEditando] = useState(null); // membro em edição (só o próprio cartão)
@@ -6926,7 +6935,28 @@ function AguaTracker() {
   const rankingAtual = calcularDesempenho(
     dados.members, dados.intake, dados.extras || {}, dados.historico || {}, 0, dados.ausencias || {}
   );
-  const membrosOrdenados = rankingAtual.map((r) => r.membro);
+  /* Reposicionamento com atraso de 1s: ao aplicar um poder (ou registrar água),
+     a mudança de efeito aparece na hora e os cards só se deslocam 1 segundo
+     depois — a ordem "comprometida" segue atrás da ordem-alvo do ranking. */
+  const _alvoOrdem = rankingAtual.map((r) => r.id);
+  {
+    const o = ordemRef.current;
+    if (o.comprometida === null) o.comprometida = _alvoOrdem;
+    const alvoStr = _alvoOrdem.join(",");
+    if (alvoStr !== o.comprometida.join(",") && alvoStr !== (o.alvo || []).join(",")) {
+      o.alvo = _alvoOrdem;
+      clearTimeout(o.timer);
+      o.timer = setTimeout(() => { o.comprometida = o.alvo; setOrdemTick((t) => t + 1); }, 1000);
+    }
+  }
+  const membrosOrdenados = (() => {
+    const mapaM = new Map(dados.members.map((m) => [m.id, m]));
+    const vistos = new Set();
+    const out = [];
+    for (const id of ordemRef.current.comprometida) { const m = mapaM.get(id); if (m) { out.push(m); vistos.add(id); } }
+    for (const r of rankingAtual) { if (!vistos.has(r.id)) { out.push(r.membro); vistos.add(r.id); } }
+    return out;
+  })();
   /* dias úteis válidos da semana para um membro — o MESMO divisor do ranking.
      O desempenho de uma ação de água = (%água/meta) / diasValidos. */
   const diasValidosDe = (id) => {
@@ -10727,6 +10757,7 @@ function AguaTracker() {
           classificar={classificarEst}
           onResolver={resolverEst}
           atravessar={atravessaEst}
+          onConcluir={() => setEstPoder(null)}
           onSemAcelero={() => setToast("🧪 Sem força pra lançar — o poder voltou pra origem. Puxe de novo.")}
         />
       )}
