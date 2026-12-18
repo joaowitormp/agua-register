@@ -2067,7 +2067,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.86-replay-lances-ao-abrir";
+const APP_VERSION = "2026-12-18.87-recarga-no-erro-do-lance";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2527,7 +2527,7 @@ function VulnSelectOverlay({ membros, vulnSize, onToggle, onClose }) {
 
 /* Overlay de mira + física (estilingue). Origem = garrafa do atacante.
    Puxa para trás e solta; gravidade; colisão só na garrafa; parede dissipa. */
-function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero, atravessar, onConcluir, onCancelar }) {
+function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero, onErro, atravessar, onConcluir, onCancelar }) {
   const rootRef = React.useRef(null);
   const projRef = React.useRef(null);
   const dotsRef = React.useRef(null);
@@ -2610,7 +2610,7 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
     s.moved += Math.hypot(nx - s.x, ny - s.y); s.x = nx; s.y = ny; posProj(s.x, s.y);
     const W = window.innerWidth, H = window.innerHeight;
     if (s.x < -10 || s.x > W + 10 || s.y > H + 10 || s.y < -240 || (ts - s.t0) > 4500) {
-      fim(); dissipar(clamp(s.x, 4, W - 4), clamp(s.y, 4, H - 4)); concluir(); return;
+      fim(); dissipar(clamp(s.x, 4, W - 4), clamp(s.y, 4, H - 4)); onErro && onErro(); concluir(); return;
     }
     if (s.moved > 28) {
       for (const id of alvos) {
@@ -7701,8 +7701,25 @@ function AguaTracker() {
     setCartaRisada({ id });
     setTimeout(() => setCartaRisada((c) => (c && c.id === id ? null : c)), 20000);
   };
+  /* Consome a recarga do poder numa tentativa que NÃO aplicou (errou o alvo
+     ou acertou um imune). Sem isso, um lance que erra podia ser repetido até
+     acertar. O ACERTO já carimba a recarga no fim do usarPoder, e por isso
+     NÃO marco aqui antes dele (statusPoder bloquearia o próprio golpe). O
+     ambiente de teste não tem recarga. */
+  const marcarRecargaEst = () => {
+    if (testeAtivo || !estPoder) return;
+    try { localStorage.setItem(`agua-${estPoder}-cooldown`, String(Date.now())); } catch (e) {}
+  };
+  const avisarErroLance = (txt) => {
+    if (testeAtivo) return;
+    setToast(txt);
+    setTimeout(() => setToast(null), 3500);
+  };
   const resolverEst = (id, cls) => {
-    if (cls === "imune") { rirImune(id); return; } /* hidratado: dissipa + riso */
+    if (cls === "imune") { /* hidratado: dissipa + riso + consome a recarga */
+      rirImune(id); marcarRecargaEst(); avisarErroLance("Alvo imune — o poder entra em recarga.");
+      return;
+    }
     if (testeAtivo) {
       /* sandbox: aplica direto (aplicarPoderTeste já roteia a carta p/ adivinhação) */
       aplicarPoderTeste(estPoder, id);
@@ -11053,6 +11070,7 @@ function AguaTracker() {
           onResolver={resolverEst}
           atravessar={atravessaEst}
           onConcluir={() => setEstPoder(null)}
+          onErro={() => { marcarRecargaEst(); avisarErroLance("Errou o alvo — o poder entra em recarga."); }}
           onSemAcelero={() => setToast("Sem força pra lançar — o poder voltou pra origem. Puxe de novo.")}
         />
       )}
