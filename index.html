@@ -1205,18 +1205,19 @@ body.bastao-voando .bastao-rei { opacity: 0; }
 /* observador: card compacto da vítima, um pouco menor */
 .palco-camada .mp-card { width: 50%; left: 25%; }
 .cartao.soterrado { border-color: #C79A55; }
-/* Nome da vítima soterrada: tom um pouco mais escuro que a textura da areia
-   (que vai de #E9CE9F a #CBA470) com sombra interna — parece gravado na areia.
-   O par de sombras (escura em cima + realce claro embaixo) finge o baixo-relevo
-   que o text-shadow sozinho não faz (não existe inset em texto). */
+/* Nome da vítima soterrada: MESMO tom da areia (que vai de #E9CE9F a #CBA470),
+   só que um pouco mais claro, de modo que o nome "emerge" por cima do efeito.
+   A sombra escura embaixo + um leve brilho em cima dão o relevo que destaca
+   o texto claro sobre a textura e garantem a leitura. */
 .cartao.soterrado .nome {
-  color: #9C7338;
+  color: #E0BE86; /* mesmo tom da areia, um pouco mais claro */
   text-shadow:
-    0 -1px 1px rgba(74, 48, 16, 0.45),
-    0 1px 0 rgba(255, 249, 235, 0.55);
-  /* só o nome fica ACIMA da areia; o resto do cartão segue soterrado */
+    0 1px 2px rgba(74, 48, 16, 0.55),
+    0 0 3px rgba(74, 48, 16, 0.35),
+    0 -1px 0 rgba(255, 249, 235, 0.40);
+  /* o nome fica ACIMA da areia (camada em z-index 4); o resto segue soterrado */
   position: relative;
-  z-index: 2;
+  z-index: 5;
 }
 .areia-camada {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 4;
@@ -2065,7 +2066,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.83-selos-icone-por-sem-chips";
+const APP_VERSION = "2026-12-18.84-nome-soterrado-acima-tom-claro";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
