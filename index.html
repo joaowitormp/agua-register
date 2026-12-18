@@ -610,6 +610,22 @@ body.bastao-voando .bastao-rei { opacity: 0; }
   font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .poder:hover { background: #F7EAC8; }
+/* poder bloqueado: fica opaco, mas ainda clicável para revelar o motivo */
+.poder.poder-off { opacity: .42; }
+.poder.poder-off:hover { background: #FDF6E3; }
+/* aviso do motivo, ancorado logo acima da faixa de poderes */
+.aviso-poder {
+  position: fixed; bottom: 70px; left: 0; right: 0; margin: 0 auto;
+  width: max-content; max-width: calc(100vw - 32px); z-index: 63; box-sizing: border-box;
+  background: #3A2A12; color: #FFF3DC; font-size: 13px; font-weight: 600; line-height: 1.35;
+  padding: 10px 14px; border-radius: 12px; box-shadow: 0 10px 26px rgba(11, 52, 70, 0.28);
+  text-align: center; animation: avisoPoderIn .18s ease;
+}
+.aviso-poder::after {
+  content: ""; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%) rotate(45deg);
+  width: 12px; height: 12px; background: #3A2A12; border-radius: 2px;
+}
+@keyframes avisoPoderIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 /* poder selecionado (estilingue armado): camada vermelha 20% + X para cancelar */
 .poder.poder-sel { border-color: #ff6a6a; }
 .poder .poder-red { position: absolute; inset: 0; background: #ff2a2a; opacity: .2; border-radius: 99px; pointer-events: none; }
@@ -2049,7 +2065,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.81-estilingue-cancelar-botao";
+const APP_VERSION = "2026-12-18.82-poder-bloqueado-opaco-aviso";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -6254,6 +6270,8 @@ function AguaTracker() {
   const [mostrarForm, setMostrarForm] = useState(false);
   const [form, setForm] = useState({ name: "", bottleMl: 500, goalMl: 2000, peso: "", pin: "" });
   const [toast, setToast] = useState(null);
+  const [avisoPoder, setAvisoPoder] = useState(null); // motivo de um poder bloqueado, exibido acima da faixa
+  const avisoPoderRef = useRef(null);
   const [dica, setDica] = useState(null); // benefício da hidratação exibido nesta abertura
   const [avisoAgua, setAvisoAgua] = useState(false); // aviso de segurança (>1 L na janela de 1 h)
   const [poderAberto, setPoderAberto] = useState(null); // poder com o seletor de alvos aberto
@@ -10045,35 +10063,48 @@ function AguaTracker() {
       )}
 
       {(meusPoderes.length > 0 || minhasConquistas.has("hidratacao-profunda")) && (
-        <div className="barra-poderes">
-          {minhasConquistas.has("hidratacao-profunda") && (
-            <button
-              className="poder massa"
-              title="Envio em massa"
-              onClick={() => setMassaAberto(true)}
-            >
-              📢 Envio em massa
-            </button>
-          )}
-          {meusPoderes.map((p) => (
-            <button
-              key={p.id}
-              className={`poder ${estPoder === p.id ? "poder-sel" : ""}`}
-              title={estPoder === p.id ? "Cancelar o poder" : p.nome}
-              onClick={() => {
-                setRegrasAbertas(false);
-                if (estPoder === p.id) { setEstPoder(null); return; } /* cancelar no próprio botão */
-                const s = statusAtacante(p.id); /* mesmas regras do uso por clique */
-                if (!s.ok) { setToast(`Não dá: ${s.motivo}`); setTimeout(() => setToast(null), 4000); return; }
-                setEstPoder(p.id); /* arma o estilingue (mira e lança) */
-              }}
-            >
-              {estPoder === p.id && <span className="poder-red" aria-hidden="true" />}
-              <span className="poder-rotulo">{p.icone} {p.nome}</span>
-              {estPoder === p.id && <span className="poder-x" aria-hidden="true">✕</span>}
-            </button>
-          ))}
-        </div>
+        <>
+          {avisoPoder && <div className="aviso-poder" role="status">{avisoPoder}</div>}
+          <div className="barra-poderes">
+            {minhasConquistas.has("hidratacao-profunda") && (
+              <button
+                className="poder massa"
+                title="Envio em massa"
+                onClick={() => setMassaAberto(true)}
+              >
+                📢 Envio em massa
+              </button>
+            )}
+            {meusPoderes.map((p) => {
+              const armado = estPoder === p.id;
+              const status = statusAtacante(p.id); /* mesmas regras do uso por clique */
+              const bloqueado = !armado && !status.ok;
+              return (
+                <button
+                  key={p.id}
+                  className={`poder ${armado ? "poder-sel" : ""} ${bloqueado ? "poder-off" : ""}`}
+                  title={armado ? "Cancelar o poder" : (bloqueado ? status.motivo : p.nome)}
+                  onClick={() => {
+                    setRegrasAbertas(false);
+                    if (armado) { setEstPoder(null); return; } /* cancelar no próprio botão */
+                    if (!status.ok) { /* opaco, mas clicável: revela o motivo acima da faixa */
+                      setAvisoPoder(status.motivo);
+                      clearTimeout(avisoPoderRef.current);
+                      avisoPoderRef.current = setTimeout(() => setAvisoPoder(null), 5000);
+                      return;
+                    }
+                    setAvisoPoder(null);
+                    setEstPoder(p.id); /* arma o estilingue (mira e lança) */
+                  }}
+                >
+                  {armado && <span className="poder-red" aria-hidden="true" />}
+                  <span className="poder-rotulo">{p.icone} {p.nome}</span>
+                  {armado && <span className="poder-x" aria-hidden="true">✕</span>}
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {massaAberto && (
