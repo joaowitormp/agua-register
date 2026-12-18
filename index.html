@@ -1717,6 +1717,7 @@ canvas.prem-cacos { position: fixed; inset: 0; z-index: 15; pointer-events: none
 
 /* ===== Modo Estilingue — lançar poderes (ambiente de teste) ===== */
 .est-overlay { position: fixed; inset: 0; z-index: 60; touch-action: none; cursor: crosshair; } /* abaixo dos modais (z70) e do painel (z9995) */
+.est-overlay.est-replay { pointer-events: none; cursor: default; touch-action: auto; } /* replay: só mostra, não bloqueia nem captura toque */
 .est-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .est-banda { fill: none; stroke: rgba(255,255,255,.4); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 5 7; }
 .est-dot { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); }
@@ -2066,7 +2067,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.85-remove-garrafas-hoje";
+const APP_VERSION = "2026-12-18.86-replay-lances-ao-abrir";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2690,6 +2691,78 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <svg className="est-svg"><path ref={bandaRef} className="est-banda" /><g ref={dotsRef} /></svg>
       <div ref={projRef} className="est-proj"><ProjetilPoder tipo={poder} /></div>
+    </div>
+  );
+}
+
+/* Replay dos lances para quem ABRE o painel: um "vôlei" de projéteis,
+   todos ao mesmo tempo, cada um do card do atacante até o do alvo, em arco.
+   Não é interativo (pointer-events: none) nem bloqueia a tela. */
+function ReplayLancesOverlay({ lances, onConcluir }) {
+  const rootRef = React.useRef(null);
+  const projRefs = React.useRef([]);
+  const rafRef = React.useRef(0);
+  const bottleRect = (id) => {
+    const el = id && document.querySelector(`#card-${id} .garrafa-olhos`);
+    return el ? el.getBoundingClientRect() : null;
+  };
+  React.useEffect(() => {
+    const DUR = 1050;      /* duração do voo */
+    const ARCO = 96;       /* altura do arco (px) */
+    const tiros = lances.map((l, i) => {
+      const ro = bottleRect(l.deId), rt = bottleRect(l.alvoId);
+      if (!ro || !rt) return null; /* atacante ou alvo fora da tela: pula */
+      return {
+        i, poder: l.poder,
+        O: { x: ro.left + ro.width / 2, y: ro.top - Math.max(14, ro.height * 0.12) },
+        T: { x: rt.left + rt.width / 2, y: rt.top + rt.height / 2 },
+      };
+    }).filter(Boolean);
+    /* posiciona cada projétil na origem; os sem trajetória somem */
+    projRefs.current.forEach((el) => { if (el) el.style.opacity = "0"; });
+    tiros.forEach((tr) => {
+      const el = projRefs.current[tr.i];
+      if (el) { el.style.transform = `translate(${tr.O.x}px, ${tr.O.y}px)`; el.style.opacity = "1"; }
+    });
+    if (!tiros.length) { if (onConcluir) onConcluir(); return; }
+    const dissipar = (x, y, cor) => {
+      const root = rootRef.current; if (!root) return;
+      const d = document.createElement("div");
+      d.className = "est-dissip";
+      d.style.left = x + "px"; d.style.top = y + "px";
+      d.style.background = `radial-gradient(circle, ${cor || "#fff"}, transparent 70%)`;
+      root.appendChild(d); setTimeout(() => d.remove(), 640);
+    };
+    const bateu = tiros.map(() => false);
+    const t0 = performance.now();
+    const passo = (ts) => {
+      const tt = Math.min(1, (ts - t0) / DUR);
+      const ease = tt; /* linear no voo; o arco dá a sensação de parábola */
+      tiros.forEach((tr, k) => {
+        const el = projRefs.current[tr.i]; if (!el) return;
+        const x = tr.O.x + (tr.T.x - tr.O.x) * ease;
+        const lift = ARCO * 4 * ease * (1 - ease); /* 0 nas pontas, máx no meio */
+        const y = tr.O.y + (tr.T.y - tr.O.y) * ease - lift;
+        el.style.transform = `translate(${x}px, ${y}px)`;
+        if (tt >= 1 && !bateu[k]) {
+          bateu[k] = true; el.style.opacity = "0";
+          dissipar(tr.T.x, tr.T.y, COR_PODER[tr.poder]);
+        }
+      });
+      if (tt < 1) rafRef.current = requestAnimationFrame(passo);
+      else setTimeout(() => { if (onConcluir) onConcluir(); }, 480);
+    };
+    rafRef.current = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(rafRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div ref={rootRef} className="est-overlay est-replay">
+      {lances.map((l, i) => (
+        <div key={l.id || i} ref={(el) => (projRefs.current[i] = el)} className="est-proj">
+          <ProjetilPoder tipo={l.poder} />
+        </div>
+      ))}
     </div>
   );
 }
@@ -6325,6 +6398,8 @@ function AguaTracker() {
   const ordemRef = React.useRef({ comprometida: null, alvo: null, timer: 0 }); // reposiciona 1s após aplicar
   const [avisoEstilingue, setAvisoEstilingue] = useState(false); // popup "Nova forma de aplicar poder"
   const avisoRef = React.useRef(false); // garante o gatilho 1x por carregamento
+  const [replayLances, setReplayLances] = useState(null); // lances a reproduzir ao abrir o painel
+  const replayRef = React.useRef(false); // replay roda 1x por abertura do app
   const [testeOculto, setTesteOculto] = useState(false); // barra de teste recolhida
   useEffect(() => { const id = setInterval(() => setTickExpr((t) => t + 1), 20000); return () => clearInterval(id); }, []);
   const [editando, setEditando] = useState(null); // membro em edição (só o próprio cartão)
@@ -7147,6 +7222,32 @@ function AguaTracker() {
     let visto = false;
     try { visto = !!localStorage.getItem("agua-estilingue-visto"); } catch (e) {}
     if (!visto) setTimeout(() => setAvisoEstilingue(true), 500);
+  }
+  /* Replay dos lances ao ABRIR o painel: reproduz de uma vez os lances ainda
+     não vistos por esta pessoa (últimas 2h, teto de 6), menos os próprios.
+     Cada pessoa vê um mesmo lance só uma vez (marca "visto" no localStorage). */
+  if (!replayRef.current && dados && Array.isArray(dados.lances)) {
+    replayRef.current = true;
+    const agoraL = Date.now();
+    let vistoL = 0;
+    try { vistoL = Number(localStorage.getItem("agua-lances-visto") || 0); } catch (e) {}
+    const souAtacante = (deId) => meusMembros.some((m) => m.id === deId);
+    const pend = dados.lances
+      .filter((l) => l && l.deId && l.alvoId && l.quando > vistoL && agoraL - l.quando < 2 * 60 * 60 * 1000 && !souAtacante(l.deId))
+      .sort((a, b) => a.quando - b.quando)
+      .slice(-6);
+    const maxQuando = dados.lances.reduce((mx, l) => Math.max(mx, (l && l.quando) || 0), vistoL);
+    try { localStorage.setItem("agua-lances-visto", String(Math.max(vistoL, maxQuando))); } catch (e) {}
+    if (pend.length) {
+      /* espera não haver modal aberto (guia/premiação/popup) para o replay não
+         rodar escondido atrás deles; cai no replay após ~8s de qualquer forma */
+      let tentativas = 0;
+      const tentar = () => {
+        if (!document.querySelector(".modal-fundo") || tentativas > 20) { setReplayLances(pend); return; }
+        tentativas++; setTimeout(tentar, 400);
+      };
+      setTimeout(tentar, 1200);
+    }
   }
   /* Dados variáveis do próprio usuário para as frases com números: litros
      acumulados e semanas seguidas no 1º lugar (o maior entre os cartões
@@ -8204,6 +8305,19 @@ function AguaTracker() {
         tempestade: `⏳ ${alvo.name} foi soterrado em areia!`,
       };
       setToast(avisos[poderId]);
+      /* registra o LANCE para que outros revejam a animação do estilingue ao
+         abrir o painel (replay assíncrono, não em tempo real). Guarda só as
+         últimas 2h / 30 entradas para o blob não crescer. */
+      if (!Array.isArray(novo.lances)) novo.lances = [];
+      novo.lances.push({
+        id: `l-${agora}-${Math.random().toString(36).slice(2, 7)}`,
+        poder: poderId,
+        deId: (meusMembros[0] && meusMembros[0].id) || null,
+        alvoId: alvo.id,
+        por: meuNome,
+        quando: agora,
+      });
+      novo.lances = novo.lances.filter((l) => agora - l.quando < 2 * 60 * 60 * 1000).slice(-30);
     }
     persistir(novo);
     tocarPreAnim(alvo.id, poderId); /* pré-animação do poder no card do alvo */
@@ -10940,6 +11054,13 @@ function AguaTracker() {
           atravessar={atravessaEst}
           onConcluir={() => setEstPoder(null)}
           onSemAcelero={() => setToast("Sem força pra lançar — o poder voltou pra origem. Puxe de novo.")}
+        />
+      )}
+
+      {replayLances && replayLances.length > 0 && (
+        <ReplayLancesOverlay
+          lances={replayLances}
+          onConcluir={() => setReplayLances(null)}
         />
       )}
 
