@@ -1695,8 +1695,8 @@ canvas.prem-cacos { position: fixed; inset: 0; z-index: 15; pointer-events: none
 /* ===== Modo Estilingue — lançar poderes (ambiente de teste) ===== */
 .est-overlay { position: fixed; inset: 0; z-index: 9990; touch-action: none; cursor: crosshair; }
 .est-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.est-traj { fill: none; stroke: rgba(255,255,255,.9); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 1 11; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
-.est-banda { fill: none; stroke: rgba(255,255,255,.45); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 6 6; }
+.est-banda { fill: none; stroke: rgba(255,255,255,.4); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 5 7; }
+.est-dot { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); }
 .est-proj { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -18px 0 0 -18px; pointer-events: none; will-change: transform; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
 .est-dissip { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; pointer-events: none; animation: est-dissip .6s ease-out forwards; }
 @keyframes est-dissip { 0%{transform:scale(.35);opacity:.95} 60%{opacity:.7} 100%{transform:scale(2.4);opacity:0} }
@@ -1715,12 +1715,33 @@ canvas.prem-cacos { position: fixed; inset: 0; z-index: 15; pointer-events: none
 
 /* projéteis */
 .pj { width: 100%; height: 100%; display: block; }
-.pj-deserto { border-radius: 50%; background:
-   radial-gradient(circle at 34% 30%, #f3dcab, #cf9f52 62%, #9c6f33),
-   repeating-linear-gradient(58deg, rgba(120,80,30,.25) 0 1px, transparent 1px 5px);
-   background-blend-mode: multiply; box-shadow: inset -4px -4px 7px rgba(80,50,15,.4), inset 3px 3px 5px rgba(255,240,200,.35); }
-.pj-sand { border-radius: 50%; background: radial-gradient(circle at 36% 30%, #f0d9a8, #c99a52 68%, #96682f); box-shadow: inset -3px -3px 6px rgba(70,45,12,.4); animation: pj-sand 1.05s ease-in-out infinite; }
-@keyframes pj-sand { 0%{border-radius:48% 52% 56% 44%/52% 46% 54% 48%} 50%{border-radius:56% 44% 47% 53%/44% 56% 48% 52%} 100%{border-radius:48% 52% 56% 44%/52% 46% 54% 48%} }
+/* Deserto: MESMA textura do card desertificado (deserto.jpg sobre areia) */
+.pj-deserto { border-radius: 50%; background-color: #E3C285;
+   background-image:
+     linear-gradient(rgba(248,236,205,.45), rgba(240,219,170,.55)),
+     url("deserto.jpg"),
+     linear-gradient(180deg, #F2DFAE 0%, #E3C285 100%);
+   background-size: cover, cover, cover; background-position: center;
+   border: 1px solid #C79A55;
+   box-shadow: inset -4px -4px 7px rgba(80,50,15,.4), inset 3px 3px 5px rgba(255,240,200,.3); }
+/* Soterramento: areia granulada (tons do efeito #E9CE9F→#CBA470) morfando devagar */
+.pj-sand { border-radius: 50%;
+   background-color: #D9B377;
+   background-image:
+     radial-gradient(circle at 20% 22%, rgba(255,255,255,.5) 0 1px, transparent 1.4px),
+     radial-gradient(circle at 62% 38%, rgba(90,60,20,.45) 0 1px, transparent 1.4px),
+     radial-gradient(circle at 42% 70%, rgba(90,60,20,.4) 0 1px, transparent 1.4px),
+     radial-gradient(circle at 78% 72%, rgba(255,255,255,.45) 0 1px, transparent 1.4px),
+     radial-gradient(circle at 30% 52%, rgba(90,60,20,.35) 0 1px, transparent 1.3px),
+     radial-gradient(circle at 36% 32%, #E9CE9F, #CBA470 64%, #8a6a38);
+   background-size: 7px 7px, 9px 9px, 8px 8px, 6px 6px, 10px 10px, cover;
+   box-shadow: inset -3px -3px 6px rgba(70,45,12,.45), inset 2px 2px 4px rgba(255,245,215,.3);
+   animation: pj-sand 2.6s ease-in-out infinite; }
+@keyframes pj-sand {
+  0%   { border-radius: 49% 51% 56% 44% / 53% 46% 54% 47%; }
+  33%  { border-radius: 56% 44% 48% 52% / 45% 57% 43% 55%; }
+  66%  { border-radius: 45% 55% 52% 48% / 55% 48% 52% 45%; }
+  100% { border-radius: 49% 51% 56% 44% / 53% 46% 54% 47%; } }
 .pj-ray { animation: pj-ray 0.22s steps(2) infinite; }
 @keyframes pj-ray { 0%,100%{opacity:1; filter: drop-shadow(0 0 3px #ffe24a)} 50%{opacity:.6; filter: drop-shadow(0 0 1px #ffe24a)} }
 
@@ -1996,7 +2017,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.74-estilingue-teste";
+const APP_VERSION = "2026-12-18.76-estilingue-regras-visual";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -2305,20 +2326,26 @@ const COR_PODER = { cacto: "#3DBB5B", deserto: "#d9a441", tempestade: "#c99a52",
 function ProjetilPoder({ tipo }) {
   if (tipo === "cacto") {
     const spikes = [];
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
+    const N = 22;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const base = 11.2, ponta = 16.2;
       spikes.push(
         <line key={i}
-          x1={17 + Math.cos(a) * 8.5} y1={17 + Math.sin(a) * 8.5}
-          x2={17 + Math.cos(a) * 15} y2={17 + Math.sin(a) * 15}
-          stroke="#2A8F44" strokeWidth="2.4" strokeLinecap="round" />
+          x1={17 + Math.cos(a) * base} y1={17 + Math.sin(a) * base}
+          x2={17 + Math.cos(a) * ponta} y2={17 + Math.sin(a) * ponta}
+          stroke="#1E7A38" strokeWidth="1.1" strokeLinecap="round" />
       );
     }
     return (
       <svg viewBox="0 0 34 34" className="pj" aria-hidden="true">
         {spikes}
-        <circle cx="17" cy="17" r="9.5" fill="#3DBB5B" stroke="#2A8F44" strokeWidth="1.5" />
-        <circle cx="13.5" cy="13.5" r="2.4" fill="rgba(255,255,255,.55)" />
+        <circle cx="17" cy="17" r="11.5" fill="#2FA24E" stroke="#1E7A38" strokeWidth="1" />
+        {/* costelas verticais do cacto */}
+        <path d="M17 6.5 V 27.5" stroke="#248B42" strokeWidth="1" opacity="0.7" />
+        <path d="M12.3 7.6 V 26.4" stroke="#248B42" strokeWidth="0.9" opacity="0.55" />
+        <path d="M21.7 7.6 V 26.4" stroke="#248B42" strokeWidth="0.9" opacity="0.55" />
+        <circle cx="13.2" cy="13" r="2.6" fill="rgba(255,255,255,.4)" />
       </svg>
     );
   }
@@ -2340,16 +2367,20 @@ function ProjetilPoder({ tipo }) {
 
 /* Overlay de mira + física (estilingue). Origem = garrafa do atacante.
    Puxa para trás e solta; gravidade; colisão só na garrafa; parede dissipa. */
-function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero }) {
+function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, onSemAcelero, atravessar, podeLancar, onBloqueado }) {
   const rootRef = React.useRef(null);
   const projRef = React.useRef(null);
-  const pathRef = React.useRef(null);
+  const dotsRef = React.useRef(null);
   const bandaRef = React.useRef(null);
   const rafRef = React.useRef(0);
+  const aimRafRef = React.useRef(0);
+  const trajRef = React.useRef([]);
+  const faseRef = React.useRef(0);
   const vivoRef = React.useRef(true);
   const st = React.useRef({ mode: "idle", O: { x: 0, y: 0 }, P: { x: 0, y: 0 }, x: 0, y: 0, vx: 0, vy: 0, t0: 0, last: 0, moved: 0 });
 
   const G = 2400, K = 7.5, MAXPULL = 230, MINPULL = 16;
+  const NDOTS = 9, HORIZONTE = 0.32; /* preview curto (~0,32s) */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const bottleRect = (id) => {
@@ -2364,14 +2395,38 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
     s.P = { x: s.O.x, y: s.O.y };
     posProj(s.O.x, s.O.y);
   };
-  const desenharTraj = (vx, vy) => {
-    const s = st.current; let x = s.O.x, y = s.O.y; const pts = [`M ${x} ${y}`]; const dt = 0.016;
-    for (let i = 0; i < 26; i++) { vy += G * dt; x += vx * dt; y += vy * dt; pts.push(`L ${x.toFixed(1)} ${y.toFixed(1)}`); }
-    if (pathRef.current) pathRef.current.setAttribute("d", pts.join(" "));
+  /* amostra uma trajetória curta (HORIZONTE) a partir da origem com a velocidade atual */
+  const amostrarTraj = (vx, vy) => {
+    const s = st.current; let x = s.O.x, y = s.O.y; const pts = []; const dt = 0.016;
+    const passos = Math.round(HORIZONTE / dt);
+    for (let i = 0; i < passos; i++) { vy += G * dt; x += vx * dt; y += vy * dt; pts.push({ x, y }); }
+    trajRef.current = pts;
   };
-  const limparLinhas = () => {
-    if (pathRef.current) pathRef.current.setAttribute("d", "");
+  /* pontos seguindo para frente e sumindo até o fim do alcance marcado */
+  const animarPontos = () => {
+    const s = st.current;
+    if (s.mode !== "aim") { aimRafRef.current = 0; return; }
+    const pts = trajRef.current, g = dotsRef.current;
+    faseRef.current = (faseRef.current + 0.012) % 1;
+    if (g && pts.length > 1) {
+      const filhos = g.childNodes;
+      for (let k = 0; k < filhos.length; k++) {
+        const frac = ((k / NDOTS) + faseRef.current) % 1;
+        const idx = Math.min(pts.length - 1, Math.floor(frac * (pts.length - 1)));
+        const p = pts[idx];
+        const c = filhos[k];
+        c.setAttribute("cx", p.x.toFixed(1)); c.setAttribute("cy", p.y.toFixed(1));
+        c.setAttribute("r", (3.4 - 1.6 * frac).toFixed(2));
+        c.setAttribute("opacity", (0.95 * (1 - frac)).toFixed(2)); /* some até o fim */
+      }
+    }
+    aimRafRef.current = requestAnimationFrame(animarPontos);
+  };
+  const limparPreview = () => {
     if (bandaRef.current) bandaRef.current.setAttribute("d", "");
+    const g = dotsRef.current;
+    if (g) for (const c of g.childNodes) c.setAttribute("opacity", "0");
+    cancelAnimationFrame(aimRafRef.current); aimRafRef.current = 0;
   };
   const dissipar = (x, y) => {
     const root = rootRef.current; if (!root) return;
@@ -2404,6 +2459,7 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
     }
     if (s.moved > 28) {
       for (const id of alvos) {
+        if (atravessar && atravessar(id)) continue; /* atravessa quem já tem esse poder */
         const r = bottleRect(id); if (!r) continue;
         if (s.x >= r.left && s.x <= r.right && s.y >= r.top && s.y <= r.bottom) {
           const cls = classificar(id);
@@ -2423,6 +2479,7 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
     s.mode = "aim";
     try { rootRef.current.setPointerCapture(e.pointerId); } catch (_) {}
     onMove(e);
+    if (!aimRafRef.current) aimRafRef.current = requestAnimationFrame(animarPontos);
   };
   const onMove = (e) => {
     const s = st.current; if (s.mode !== "aim") return;
@@ -2432,13 +2489,16 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
     s.P = { x: s.O.x + dx, y: s.O.y + dy };
     posProj(s.P.x, s.P.y);
     if (bandaRef.current) bandaRef.current.setAttribute("d", `M ${s.O.x} ${s.O.y} L ${s.P.x} ${s.P.y}`);
-    desenharTraj((s.O.x - s.P.x) * K, (s.O.y - s.P.y) * K);
+    amostrarTraj((s.O.x - s.P.x) * K, (s.O.y - s.P.y) * K);
   };
   const onUp = () => {
     const s = st.current; if (s.mode !== "aim") return;
     const pull = Math.hypot(s.P.x - s.O.x, s.P.y - s.O.y);
-    limparLinhas();
+    limparPreview();
     if (pull < MINPULL) { s.mode = "idle"; posProj(s.O.x, s.O.y); onSemAcelero && onSemAcelero(); return; }
+    /* regras de tempo: recarga / elegibilidade do atacante */
+    const lib = podeLancar ? podeLancar() : { ok: true };
+    if (!lib.ok) { s.mode = "idle"; posProj(s.O.x, s.O.y); onBloqueado && onBloqueado(lib.motivo); return; }
     s.x = s.O.x; s.y = s.O.y;
     s.vx = (s.O.x - s.P.x) * K; s.vy = (s.O.y - s.P.y) * K;
     s.moved = 0; s.mode = "fly"; s.last = performance.now(); s.t0 = s.last;
@@ -2448,6 +2508,19 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
 
   React.useEffect(() => {
     vivoRef.current = true;
+    /* cria os pontos do preview uma vez */
+    const g = dotsRef.current;
+    if (g && g.childNodes.length === 0) {
+      for (let k = 0; k < NDOTS; k++) {
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("class", "est-dot");
+        c.setAttribute("fill", COR_PODER[poder] || "#fff");
+        c.setAttribute("opacity", "0");
+        g.appendChild(c);
+      }
+    } else if (g) {
+      for (const c of g.childNodes) c.setAttribute("fill", COR_PODER[poder] || "#fff");
+    }
     definirOrigem();
     const onResize = () => { if (st.current.mode === "idle") definirOrigem(); };
     window.addEventListener("resize", onResize);
@@ -2455,6 +2528,7 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
     return () => {
       vivoRef.current = false;
       cancelAnimationFrame(rafRef.current);
+      cancelAnimationFrame(aimRafRef.current);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onResize, true);
     };
@@ -2463,7 +2537,7 @@ function EstilingueOverlay({ attackerId, poder, alvos, classificar, onResolver, 
   return (
     <div ref={rootRef} className="est-overlay"
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-      <svg className="est-svg"><path ref={bandaRef} className="est-banda" /><path ref={pathRef} className="est-traj" /></svg>
+      <svg className="est-svg"><path ref={bandaRef} className="est-banda" /><g ref={dotsRef} /></svg>
       <div ref={projRef} className="est-proj"><ProjetilPoder tipo={poder} /></div>
       <div className="est-dica">Segure na garrafa, puxe para trás e solte — volte à origem para cancelar o lançamento</div>
     </div>
@@ -6097,8 +6171,9 @@ function AguaTracker() {
   const [tPoder, setTPoder] = useState("tormenta"); // ambiente de teste: poder selecionado
   const [tAlvo, setTAlvo] = useState(""); // ambiente de teste: alvo selecionado
   const [tSupremo, setTSupremo] = useState(false); // ambiente de teste: aplicar como poder CARREGADO (supremo)
-  const [estilingueOn, setEstilingueOn] = useState(false); // modo estilingue (teste/João): lançar poderes
-  const [estPoder, setEstPoder] = useState(null); // poder selecionado para lançar (null = nenhum)
+  const [estPoder, setEstPoder] = useState(null); // modo estilingue (teste/João): poder selecionado para lançar (null = nenhum)
+  const [vulnTeste, setVulnTeste] = useState(() => new Set()); // teste: usuários forçados vulneráveis
+  const estCdRef = React.useRef({}); // teste: recarga local por poder (não mexe no cooldown real)
   const [testeOculto, setTesteOculto] = useState(false); // barra de teste recolhida
   useEffect(() => { const id = setInterval(() => setTickExpr((t) => t + 1), 20000); return () => clearInterval(id); }, []);
   const [editando, setEditando] = useState(null); // membro em edição (só o próprio cartão)
@@ -7319,6 +7394,7 @@ function AguaTracker() {
      não está acima da meta / em trégua. Imune (hidratado no ritmo) = o inverso. */
   const vulneravelAo = (m, poder) => {
     if (!m) return false;
+    if (vulnTeste.has(m.id)) return true; /* teste: forçado vulnerável */
     const seco = tempoSeco(m);
     if (seco === null) return false;
     const c = registrosHoje[m.id] || 0, e = extrasHoje[m.id] || 0;
@@ -7350,9 +7426,40 @@ function AguaTracker() {
     /* carta e vulnerável caem no mesmo caminho: aplicarPoderTeste já roteia a
        carta para a adivinhação (sem revelar) e aplica nos demais. */
     aplicarPoderTeste(estPoder, id);
+    /* aplicou de fato → entra em recarga (regra de tempo), só no sandbox */
+    estCdRef.current[estPoder] = Date.now();
   };
-  const estAtivo = !!(testeAtivo && estilingueOn && estPoder && dados);
+  /* Regras de tempo do lançamento (recarga + elegibilidade do atacante),
+     espelhando o statusPoder real, mas com recarga local do teste. */
+  const RECARGAS_EST = { cacto: 3600000, deserto: 3600000, tempestade: 2 * 3600000, tormenta: 2 * 3600000 };
+  const statusLancamento = () => {
+    const poder = estPoder;
+    if (!poder) return { ok: false, motivo: "escolha um poder" };
+    /* atacante sob efeito que impede atacar */
+    const eu = estAtacante;
+    if (eu) {
+      const efs = efeitosDe(eu);
+      if (efs.cacto) return { ok: false, motivo: "você está cactificado — bata a meta antes de atacar" };
+      if (efs.deserto) return { ok: false, motivo: "você está desertificado — bata a meta antes de atacar" };
+    }
+    /* recarga (local do sandbox) */
+    const ult = estCdRef.current[poder] || 0;
+    const resto = RECARGAS_EST[poder] - (Date.now() - ult);
+    if (ult && resto > 0) return { ok: false, motivo: `poder em recarga — libera em ${fmtTempo(resto)}` };
+    /* cacto exige ter registrado água hoje */
+    if (poder === "cacto") {
+      const bebi = meusMembros.some((m) => (registrosHoje[m.id] || 0) > 0 || (extrasHoje[m.id] || 0) > 0);
+      if (!bebi) return { ok: false, motivo: "registre alguma água hoje antes de cactificar" };
+    }
+    return { ok: true, motivo: "" };
+  };
+  const estAtivo = !!(testeAtivo && estPoder && dados);
   const estAtacante = (meusMembros && meusMembros[0]) || (dados && dados.members[0]) || null;
+  /* o poder atravessa sem parar quem já está sob ESSE mesmo poder */
+  const atravessaEst = (id) => {
+    const m = dados && dados.members.find((x) => x.id === id);
+    return !!(m && efeitosDe(m)[estPoder]);
+  };
 
   const limparEfeitosTeste = (alvoId) => {
     if (!dados) return;
@@ -10618,6 +10725,9 @@ function AguaTracker() {
           alvos={dados.members.filter((m) => m.id !== estAtacante.id).map((m) => m.id)}
           classificar={classificarEst}
           onResolver={resolverEst}
+          atravessar={atravessaEst}
+          podeLancar={statusLancamento}
+          onBloqueado={(m) => setToast("🧪 Não dá: " + m)}
           onSemAcelero={() => setToast("🧪 Sem força pra lançar — o poder voltou pra origem. Puxe de novo.")}
         />
       )}
@@ -10646,56 +10756,53 @@ function AguaTracker() {
           </label>
 
           <div className="teste-grupo">
-            <label className="teste-campo">
-              <span>Poder</span>
-              <select value={tPoder} onChange={(e) => setTPoder(e.target.value)}>
-                {PODERES.map((p) => (<option key={p.id} value={p.id}>{p.icone} {p.nome}</option>))}
-              </select>
-            </label>
-            <label className="teste-campo">
-              <span>Alvo</span>
-              <select value={tAlvo || (dados.members[0] ? dados.members[0].id : "")} onChange={(e) => setTAlvo(e.target.value)}>
-                {dados.members.map((m) => (<option key={m.id} value={m.id}>{m.name}</option>))}
-              </select>
-            </label>
+            <span className="teste-sub">🎯 Poderes — puxe a garrafa pra lançar</span>
+            <div className="est-poderes">
+              {PODERES.map((p) => (
+                <button key={p.id} className={`est-pbtn ${estPoder === p.id ? "sel" : ""}`} onClick={() => setEstPoder(estPoder === p.id ? null : p.id)}>
+                  {estPoder === p.id && <span className="est-red" />}
+                  {estPoder === p.id && (
+                    <span className="est-pcancel" title="Cancelar o uso" onClick={(e) => { e.stopPropagation(); setEstPoder(null); }}>×</span>
+                  )}
+                  <span className="est-amostra"><ProjetilPoder tipo={p.id} /></span>
+                  <span>{p.nome}</span>
+                </button>
+              ))}
+            </div>
             <label className="teste-check" title="Simula um atacante no Nível Supremo: a vítima só escapa a 115% (ou 140% na tempestade).">
               <input type="checkbox" checked={tSupremo} onChange={(e) => setTSupremo(e.target.checked)} />
               <span>Ataque <strong>supremo</strong> (saída 115%/140%)</span>
             </label>
-            <button className="teste-btn" onClick={() => aplicarPoderTeste(tPoder, tAlvo || (dados.members[0] && dados.members[0].id))}>Aplicar poder</button>
-          </div>
-
-          <div className="teste-grupo">
-            <span className="teste-sub">🎯 Estilingue (lançar poder)</span>
-            <label className="teste-check" title="Lance o poder como no Angry Birds: puxe a garrafa do atacante para trás e solte.">
-              <input type="checkbox" checked={estilingueOn} onChange={(e) => { setEstilingueOn(e.target.checked); if (!e.target.checked) setEstPoder(null); }} />
-              <span>Ativar modo estilingue</span>
-            </label>
-            {estilingueOn && (
-              <div className="est-poderes">
-                {PODERES.map((p) => (
-                  <button key={p.id} className={`est-pbtn ${estPoder === p.id ? "sel" : ""}`} onClick={() => setEstPoder(estPoder === p.id ? null : p.id)}>
-                    {estPoder === p.id && <span className="est-red" />}
-                    {estPoder === p.id && (
-                      <span className="est-pcancel" title="Cancelar o uso" onClick={(e) => { e.stopPropagation(); setEstPoder(null); }}>×</span>
-                    )}
-                    <span className="est-amostra"><ProjetilPoder tipo={p.id} /></span>
-                    <span>{p.nome}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {estilingueOn && estPoder && <span className="teste-aviso">Mire na tela • garrafas apagadas estão imunes (hidratadas)</span>}
+            {estPoder
+              ? <span className="teste-aviso">Mire na tela • garrafas apagadas estão imunes (hidratadas) • o poder atravessa quem já tem esse mesmo poder</span>
+              : <span className="teste-aviso">Toque num poder e puxe a garrafa do seu card pra trás</span>}
           </div>
 
           <div className="teste-grupo">
             <span className="teste-sub">🃏 Carta Anti-Seca</span>
+            <label className="teste-campo">
+              <span>Alvo (proteger / limpar)</span>
+              <select value={tAlvo || (dados.members[0] ? dados.members[0].id : "")} onChange={(e) => setTAlvo(e.target.value)}>
+                {dados.members.map((m) => (<option key={m.id} value={m.id}>{m.name}</option>))}
+              </select>
+            </label>
             <button className="teste-btn2" onClick={oferecerCartaTeste} title="Oferece a carta a quem você está vendo — some em 1h se não usar">Oferecer carta (p/ quem vejo)</button>
             <button className="teste-btn2" onClick={() => jogarCartaTeste(tAlvo || (dados.members[0] && dados.members[0].id))} title="Quem você vê protege o Alvo já — depois troque 'Ver como' e ataque esse alvo">Jogar carta: proteger o Alvo</button>
             <button className="teste-btn2" onClick={limparCartaTeste}>Limpar cartas</button>
           </div>
 
           <div className="teste-grupo">
+            <span className="teste-sub">🎯 Vulnerabilidade (p/ estilingue)</span>
+            <button className="teste-btn2" onClick={() => {
+              const id = tAlvo || (dados.members[0] && dados.members[0].id);
+              if (!id) return;
+              setVulnTeste((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+            }}>
+              {vulnTeste.has(tAlvo || (dados.members[0] && dados.members[0].id)) ? "✓ Alvo vulnerável (clique p/ tirar)" : "Deixar Alvo vulnerável"}
+            </button>
+            {vulnTeste.size > 0 && (
+              <button className="teste-btn2" onClick={() => setVulnTeste(new Set())}>Tirar vulnerabilidade de todos ({vulnTeste.size})</button>
+            )}
             <button className="teste-btn2" onClick={() => limparEfeitosTeste(tAlvo || (dados.members[0] && dados.members[0].id))}>Limpar efeitos do alvo</button>
             <button className="teste-btn2" onClick={() => limparEfeitosTeste("__all__")}>Limpar tudo</button>
             <button className="teste-btn2" onClick={testeRessincronizar} title="Puxar o time atual para o sandbox (águas e efeitos zerados)">↻ Ressincronizar</button>
