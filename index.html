@@ -2067,7 +2067,7 @@ const KEY = "agua-tracker-v1";
    publicada e recarrega abas antigas (atualizar a cada deploy é
    opcional: qualquer mudança no arquivo muda o hash do Vercel, mas
    manter a data ajuda a depurar) */
-const APP_VERSION = "2026-12-18.87-recarga-no-erro-do-lance";
+const APP_VERSION = "2026-12-21.88-arme-respeita-tempo-seca";
 /* Marcador de reset do sorteio da Carta Anti-Seca: ao publicar com um
    valor novo, o primeiro cliente a carregar limpa a carta presa e refaz
    o sorteio de forma justa (sem repetir quem já estava com ela) */
@@ -7754,6 +7754,16 @@ function AguaTracker() {
     if (poderId === "cacto") {
       const bebiHoje = meusMembros.some((m) => (registrosHoje[m.id] || 0) > 0 || (extrasHoje[m.id] || 0) > 0);
       if (!bebiHoje) return { ok: false, motivo: "registre alguma água hoje antes de cactificar" };
+    }
+    /* Regra de TEMPO de antes (como no uso por clique): o poder só fica
+       disponível quando ALGUÉM já ficou sem beber o tempo mínimo exigido por
+       ELE (cacto 3h, deserto/soterramento/tempestade 4h — mais nas garrafas
+       grandes). Sem nenhum alvo vulnerável, não dá para armar o lançamento. */
+    const alguemVulneravel = !!(dados && dados.members.some(
+      (m) => !meusMembros.some((x) => x.id === m.id) && vulneravelAo(m, poderId)
+    ));
+    if (!alguemVulneravel) {
+      return { ok: false, motivo: "ninguém ficou tempo suficiente sem beber para este poder ainda" };
     }
     return { ok: true, motivo: "" };
   };
